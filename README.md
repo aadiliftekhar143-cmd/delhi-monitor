@@ -22,7 +22,7 @@ docker compose exec web python -m app.cli load-sources starter_sources.csv
 
 पैनल: `https://DOMAIN/PANEL_PATH`। "अभी स्कैन करें" दबाएं, 1 मिनट में नमूना रिपोर्ट आ जाएगी। ऐप की स्क्रीन ब्राउज़र में `https://DOMAIN/app` पर भी खुलती है।
 
-डेमो के बाद असली डेटा के लिए साफ शुरुआत: `docker compose down -v` (सारा डेटा मिट जाता है), `.env` में `DEMO=0`, फिर ऊपर के कमांड दोबारा।
+डेमो के बाद: `.env` में `DEMO=0` करें और `docker compose up -d`। टीम, सोर्स और सेटिंग बनी रहेंगी, नमूना रिपोर्ट पुरानी लिस्ट में दिखेंगी। सब कुछ मिटाकर नई शुरुआत करनी हो तभी `docker compose down -v` चलाएं।
 
 ## 2. असली key डालें
 
@@ -36,6 +36,8 @@ docker compose exec web python -m app.cli load-sources starter_sources.csv
 4. `docker compose up -d`
 
 ## 4. APK
+
+कोड GitHub पर डालना: खाली प्राइवेट रिपॉजिटरी बनाएं, फिर `git clone -b main delhi-monitor.bundle delhi-monitor && cd delhi-monitor && git remote set-url origin <रिपॉजिटरी का पता> && git push -u origin main`
 
 1. `sh android/make-keystore.sh` चलाएं। `monitor.jks` और पासवर्ड संभालकर रखें। ये खो गए तो ऐप अपडेट नहीं होगा, सबको हटाकर दोबारा इंस्टॉल करना पड़ेगा।
 2. GitHub > Settings > Secrets and variables > Actions: Secrets में `KEYSTORE_B64` और `KEYSTORE_PASSWORD`, Variables में `SERVER_URL` (जैसे `https://monitor.example.com`)।
