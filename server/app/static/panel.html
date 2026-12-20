@@ -13,7 +13,7 @@ input,select,textarea{border:1px solid #9aa5af;border-radius:8px;padding:8px 10p
 .err{color:var(--hot)}.ok{color:var(--act);font-weight:600}.msg{white-space:pre-wrap;overflow-wrap:anywhere}.toast{position:fixed;right:16px;bottom:16px;left:16px;max-width:460px;margin-left:auto;background:var(--ink);color:#fff;padding:14px 18px;border-radius:10px;z-index:9}.toast.bad{background:var(--hot)}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}.facts b{display:block;font-size:24px}.login{max-width:380px;margin:12vh auto;padding:0 16px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs [aria-current]{background:var(--ink);color:#fff;border-color:var(--ink)}
-@media(max-width:760px){.shell{display:block}nav{flex-direction:row;overflow-x:auto;padding:8px;position:sticky;top:0;z-index:3}nav b{display:none}main{padding:16px}}
+@media(max-width:760px){.shell{display:block}nav{flex-flow:row wrap;padding:8px}nav b{display:none}nav button{padding:6px 12px}main{padding:16px}}
 </style></head><body><div id="r"></div><script>
 "use strict";
 const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],R=$("#r");let who,tab,kind="x";
