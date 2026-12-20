@@ -3,6 +3,7 @@ import json
 import re
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
+from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
@@ -13,6 +14,7 @@ from . import alerts, auth, config, pipeline, push
 from .db import (DEFAULTS, Action, Device, EpaperIssue, Item, Login, Report, Session, Source, Usage, User,
                  get_setting, init_db, ist_day_start, set_setting, to_ist, utcnow)
 from .sources import KINDS, epaper
+from .worker import next_scan
 from .sources.facebook import slug
 
 STATIC = (__import__("pathlib").Path(__file__).parent / "static")
@@ -78,6 +80,17 @@ def health():
 @app.get("/app", response_class=HTMLResponse)
 def app_page():
     return (STATIC / "app.html").read_text("utf-8")
+
+
+@app.get("/sw.js")
+def service_worker():
+    return FileResponse(STATIC / "sw.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/font-{part}.woff2")
+def font(part: Literal["hi", "en"]):
+    return FileResponse(STATIC / f"font-{part}.woff2", media_type="font/woff2",
+                        headers={"Cache-Control": "public, max-age=31536000"})
 
 
 @app.get(config.PANEL_PATH, response_class=HTMLResponse)
@@ -160,16 +173,41 @@ def test_alert(user=Depends(me), db=Depends(get_db)):
 
 # ---------- reports ----------
 
-def report_json(rep, names, user, full=False):
+def took(db, rep):
+    """Seconds from the sender's own alert (or from the start, if they sent it unasked) to sending."""
+    at = db.scalar(select(func.min(Action.at)).where(
+        Action.report_id == rep.id, Action.user_id == rep.sent_by, Action.what == "alerted"))
+    return max(0, int((rep.sent_at - (at or rep.created)).total_seconds()))
+
+
+def report_json(db, rep, names, user, full=False):
     now = utcnow()
     locked = rep.status == "pending" and rep.lock_user and rep.lock_until and rep.lock_until > now
     out = {"id": rep.id, "kind": rep.kind, "created": z(rep.created), "status": rep.status,
            "count": len(rep.stories), "first": rep.stories[0]["headline"] if rep.stories else "",
-           "images": len(rep.images), "sent_by": names.get(rep.sent_by), "sent_at": z(rep.sent_at),
+           "images": len(rep.images), "sent_by": names.get(rep.sent_by), "sent_me": rep.sent_by == user.id, "sent_at": z(rep.sent_at),
            "locked_by": names.get(rep.lock_user, "कोई") if locked and rep.lock_user != user.id else None,
            "mine": bool(rep.lock_user == user.id and rep.status != "sent")}
+    if rep.status == "pending":
+        acts = db.execute(select(Action.user_id, Action.what, Action.at).where(Action.report_id == rep.id)
+                          .order_by(Action.id)).all()
+        skipped = {u for u, what, _ in acts if what == "skip"}
+        alerted = [(u, at) for u, what, at in acts if what == "alerted"]
+        after = alerts.next_turn(db, rep)
+        holder = next((u for u, _ in reversed(alerted) if u not in skipped), None)
+        out.update(
+            my_turn=user.id not in skipped and (user.id in rep.roster[:rep.step]
+                                                or (user.role == "admin" and rep.owner_alerted)),
+            holder=names.get(holder), holder_me=holder == user.id,
+            my_start=z(next((at for u, at in alerted if u == user.id), None)),
+            turn_start=z(alerted[-1][1] if alerted else rep.created), turn_end=z(after[1]) if after else None,
+            next_name=(names.get(after[0]) or "एडमिन") if after else None)
+    else:
+        out["took_sec"] = took(db, rep) if rep.status == "sent" else None
     if full:
-        out.update(text=rep.text, stories=rep.stories, image_urls=[f"/media/{n}" for n in rep.images])
+        clips = [{"url": f"/media/{n}", "title": s["headline"], "source": s["source"]}
+                 for s in rep.stories for n in s.get("images", []) if n in rep.images]
+        out.update(clips=clips, text=rep.text, stories=rep.stories, image_urls=[f"/media/{n}" for n in rep.images])
     return out
 
 
@@ -183,7 +221,35 @@ def reports(user=Depends(me), db=Depends(get_db), before: int = 0):
     if before:
         q = q.where(Report.id < before)
     names = names_of(db)
-    return [report_json(r, names, user) for r in db.scalars(q)]
+    return [report_json(db, r, names, user) for r in db.scalars(q)]
+
+
+@app.get("/api/home")
+def home(user=Depends(me), db=Depends(get_db)):
+    """Everything the app's first screen needs, with reports still to be sent in full so they open at once."""
+    now, names, day = utcnow(), names_of(db), ist_day_start()
+    rows = db.scalars(select(Report).order_by(Report.id.desc()).limit(30)).all()
+    mine = select(func.count()).select_from(Report).where(Report.sent_by == user.id)
+    out = {"now": z(now), "reports": [report_json(db, r, names, user, full=r.status == "pending") for r in rows],
+           "mine_today": db.scalar(mine.where(Report.sent_at >= day)),
+           "mine_yesterday": db.scalar(mine.where(Report.sent_at >= day - timedelta(days=1), Report.sent_at < day)),
+           "next_scan": z(next_scan(now, get_setting(db, "scan_start"), get_setting(db, "scan_end"),
+                                    get_setting(db, "scan_every_min")))}
+    if user.role == "admin":
+        today = db.scalars(select(Report).where(Report.created >= day)).all()
+        per = {}
+        for r in today:
+            if r.status == "sent":
+                per.setdefault(r.sent_by, []).append(took(db, r))
+        skips = dict(db.execute(select(Action.user_id, func.count()).where(Action.at >= day, Action.what == "skip")
+                                .group_by(Action.user_id)).all())
+        staff = db.scalars(select(User).where(User.active).order_by(User.id)).all()
+        out["team"] = [{"name": u.name, "sent": len(per.get(u.id, [])), "skip": skips.get(u.id, 0),
+                        "avg_sec": sum(per[u.id]) // len(per[u.id]) if u.id in per else None}
+                       for u in staff if u.role == "staff" or u.id in per]
+        out["sent_today"] = sum(r.status == "sent" for r in today)
+        out["missed_today"] = [z(r.created) for r in today if r.status == "missed"]
+    return out
 
 
 def find_report(db, rid):
@@ -200,12 +266,12 @@ def report(rid: int, user=Depends(me), db=Depends(get_db)):
             Action.report_id == rid, Action.user_id == user.id, Action.what == "opened")):
         alerts.log_action(db, rid, user.id, "opened", utcnow())
         db.commit()
-    return report_json(rep, names_of(db), user, full=True)
+    return report_json(db, rep, names_of(db), user, full=True)
 
 
 def refused(db, rid, user):
     db.expire_all()
-    r = report_json(find_report(db, rid), names_of(db), user)
+    r = report_json(db, find_report(db, rid), names_of(db), user)
     why = (f"यह रिपोर्ट {r['sent_by']} भेज चुके हैं" if r["status"] == "sent"
            else f"अभी {r['locked_by']} भेज रहे हैं" if r["locked_by"] else "यह रिपोर्ट अब नहीं भेजी जा सकती")
     raise HTTPException(409, why)
@@ -437,9 +503,8 @@ def team(_=Depends(admin), db=Depends(get_db)):
                                    .where(Action.at >= month).group_by(Action.user_id, Action.what)):
         counts.setdefault(uid, {})[what] = n
     mins = {}
-    for uid, created, at in db.execute(select(Report.sent_by, Report.created, Report.sent_at)
-                                       .where(Report.sent_by.is_not(None), Report.created >= month)):
-        mins.setdefault(uid, []).append((at - created).total_seconds() / 60)
+    for rep in db.scalars(select(Report).where(Report.sent_by.is_not(None), Report.created >= month)):
+        mins.setdefault(rep.sent_by, []).append(took(db, rep) / 60)
     phones = dict(db.execute(select(Device.user_id, func.count()).group_by(Device.user_id)).all())
     return [{"id": u.id, "name": u.name, "phone": u.phone, "role": u.role, "active": u.active,
              "phones": phones.get(u.id, 0), "counts": counts.get(u.id, {}),

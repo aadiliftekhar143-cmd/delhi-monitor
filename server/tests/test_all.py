@@ -442,3 +442,61 @@ def test_epaper_auto(db, local_site):
     epaper.session_file(s.id).write_text(json.dumps({"cookies": [], "origins": []}))
     with pytest.raises(RuntimeError, match="लॉगिन खत्म"):
         epaper.capture(s, NOW)
+
+
+# ---------- the app's first screen ----------
+
+def test_home_turns(db, team):
+    r = report(db, team)
+    r.created = utcnow()
+    r.images = ["a.jpg"]
+    r.stories = [{"headline": "h", "summary": "s", "source": "अखबार, पेज 1", "link": "", "images": ["a.jpg"]}]
+    db.commit()
+    p, start = Phone(), r.created
+    alerts.tick(db, start, p)
+    a, b, boss = web("9000000001", "111111"), web("9000000002", "222222"), web("9000000000", "lambapassword")
+    x_ = a.get("/api/home").json()["reports"][0]
+    assert x_["my_turn"] and x_["next_name"] == "बीना" and x_["clips"][0]["url"] == "/media/a.jpg" and x_["text"] == "t"
+    assert datetime.fromisoformat(x_["turn_end"][:-1]) - datetime.fromisoformat(x_["turn_start"][:-1]) == timedelta(minutes=5)
+    y = b.get("/api/home").json()["reports"][0]
+    assert not y["my_turn"] and y["holder"] == "अमित"
+    a.post(f"/api/reports/{r.id}/skip")
+    db.expire_all()  # the worker opens a new session on every tick
+    alerts.tick(db, start + timedelta(minutes=1), p)
+    assert not a.get("/api/home").json()["reports"][0]["my_turn"]
+    y = b.get("/api/home").json()["reports"][0]
+    assert y["my_turn"] and y["next_name"] == "चंदन"
+    alerts.confirm_sent(db, r.id, team[2].id, start + timedelta(minutes=3), p)
+    h = b.get("/api/home").json()
+    assert h["mine_today"] == 1 and h["reports"][0]["took_sec"] == 120 and h["reports"][0]["sent_me"] and "team" not in h
+    t = boss.get("/api/home").json()
+    assert t["sent_today"] == 1 and {q["name"]: (q["sent"], q["skip"]) for q in t["team"]}["अमित"] == (0, 1)
+
+
+def test_home_after_everyone(db, team):
+    r = report(db, team)
+    r.created = utcnow() - timedelta(minutes=11)
+    db.commit()
+    alerts.tick(db, utcnow(), Phone())
+    x_ = web("9000000000", "lambapassword").get("/api/home").json()["reports"][0]
+    assert x_["my_turn"] and x_["turn_end"] is None and x_["next_name"] is None
+
+
+def test_alert_message(db, team):
+    got = []
+    r = report(db, team)
+    alerts.tick(db, NOW, lambda d_, u, m: got.append(m) or True)
+    assert got[0]["title"] == "h" and got[0]["until"] == int((NOW - datetime(1970, 1, 1) + timedelta(minutes=5)).total_seconds() * 1000)
+
+
+def test_next_scan():
+    f = lambda h, m: worker.next_scan(datetime(2026, 12, 21, h, m), "08:00", "23:00", 30)
+    assert f(4, 35) == datetime(2026, 12, 21, 5, 0)  # 10:05 -> 10:30 IST
+    assert f(17, 10) == datetime(2026, 12, 21, 17, 30)  # 22:40 -> 23:00
+    assert f(17, 30) == datetime(2026, 12, 22, 2, 30)  # 23:00 -> 08:00
+
+
+def test_app_files():
+    c = web()
+    assert c.get("/sw.js").status_code == 200 and c.get("/font-hi.woff2").content[:4] == b"wOF2"
+    assert c.get("/font-xx.woff2").status_code == 422

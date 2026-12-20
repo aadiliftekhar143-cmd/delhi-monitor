@@ -2,7 +2,7 @@
 import logging
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from . import alerts, pipeline
 from .db import Session, get_setting, init_db, set_setting, to_ist, utcnow
@@ -20,6 +20,17 @@ def scan_due(now, last, start, end, every, wanted):
     slot = ist.replace(minute=0, hour=0, second=0, microsecond=0)
     slot += timedelta(minutes=((ist.hour * 60 + ist.minute) // every) * every)
     return last is None or to_ist(last) < slot
+
+
+def next_scan(now, start, end, every):
+    """The next time on the clock at which a scheduled scan runs (naive UTC)."""
+    t = to_ist(now).replace(second=0, microsecond=0)
+    for _ in range(2 * 24 * 60):
+        t += timedelta(minutes=1)
+        clock = f"{t:%H:%M}"
+        if (t.hour * 60 + t.minute) % every == 0 and (alerts.in_window(clock, start, end) or clock == end):
+            break
+    return t.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def scan_loop():

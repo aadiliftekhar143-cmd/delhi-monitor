@@ -4,7 +4,7 @@ Person 1 at once, person 2 after 5 minutes, person 3 after 7, the owner after 10
 that cannot be reached, moves to the next person immediately. Pressing Share locks the report for two
 minutes, so the group does not get it twice. "Sent" stops everything and clears the others' alerts.
 """
-from datetime import timedelta
+from datetime import timedelta, timezone
 
 from sqlalchemy import or_, select, update
 
@@ -28,10 +28,29 @@ def log_action(db, report_id, user_id, what, now):
     db.add(Action(report_id=report_id, user_id=user_id, what=what, at=now))
 
 
-def payload(rep):
+def wait_for(step, delays):
+    """Minutes after the report was made at which person number `step` (from 0) is alerted."""
+    return delays[step] if step < len(delays) else delays[-1] + 2 * (step - len(delays) + 1)
+
+
+def next_turn(db, rep):
+    """(who gets it next or None for the owner, when), or None when there is nobody left to move to."""
+    if rep.status != "pending":
+        return None
+    if rep.step < len(rep.roster):
+        return rep.roster[rep.step], rep.created + timedelta(
+            minutes=wait_for(rep.step, get_setting(db, "alert_delays_min")))
+    if not rep.owner_alerted:
+        return None, rep.created + timedelta(minutes=get_setting(db, "owner_delay_min"))
+    return None
+
+
+def payload(rep, until=None):
     first = rep.stories[0]["headline"] if rep.stories else ""
     title = "सुबह के अखबार तैयार हैं" if rep.kind == "morning" else "नई रिपोर्ट तैयार है"
-    return {"type": "report", "report_id": rep.id, "title": f"{title} ({len(rep.stories)} खबरें)", "body": first}
+    return {"type": "report", "report_id": rep.id, "title": first or title,
+            "body": f"{title}: {len(rep.stories)} खबरें" + (f", {len(rep.images)} कटिंग" if rep.images else ""),
+            "until": int(until.replace(tzinfo=timezone.utc).timestamp() * 1000) if until else 0}
 
 
 def tick(db, now=None, send=push.send):
@@ -46,17 +65,17 @@ def tick(db, now=None, send=push.send):
             continue
         skipped = set(db.scalars(select(Action.user_id).where(Action.report_id == rep.id, Action.what == "skip")))
         while rep.step < len(rep.roster):
-            wait = delays[rep.step] if rep.step < len(delays) else delays[-1] + 2 * (rep.step - len(delays) + 1)
-            if not rep.force_next and now < rep.created + timedelta(minutes=wait):
+            if not rep.force_next and now < rep.created + timedelta(minutes=wait_for(rep.step, delays)):
                 break
             uid = rep.roster[rep.step]
             if uid in skipped:  # already said no from the list, before their turn
                 rep.step += 1
                 rep.force_next = True
                 continue
-            reached = send(db, uid, payload(rep))
-            log_action(db, rep.id, uid, "alerted" if reached else "unreachable", now)
             rep.step += 1
+            after = next_turn(db, rep)
+            reached = send(db, uid, payload(rep, after[1] if after and after[1] > now else None))
+            log_action(db, rep.id, uid, "alerted" if reached else "unreachable", now)
             rep.force_next = not reached
         if not rep.owner_alerted and (now >= rep.created + owner_after
                                       or (rep.step >= len(rep.roster) and (rep.force_next or not rep.roster))):

@@ -1,76 +1,280 @@
-<!doctype html><html lang="hi"><head><meta charset="utf-8">
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <title>दिल्ली मॉनिटर</title>
 <style>
-:root{--ink:#17202b;--dim:#5d6875;--line:#d9dee3;--bg:#eef1f3;--card:#fff;--act:#0b5d4e;--hot:#c2341d;--warn:#8a5a00}
-*{box-sizing:border-box;margin:0}body{font:17px/1.55 "Noto Sans Devanagari",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-tap-highlight-color:transparent}
-button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;border-radius:10px;min-height:52px;padding:10px 16px;font-weight:700}
-button:disabled{opacity:.5}:focus-visible{outline:3px solid #2d7ff0;outline-offset:2px}
-header{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;min-height:60px}
-header h1{font-size:19px;flex:1;line-height:1.3}header button{background:#ffffff1f;color:#fff;min-height:44px;min-width:44px;padding:6px 14px}
-main{padding:14px 14px 40px;max-width:640px;margin:auto}h2{font-size:15px;color:var(--dim);margin:22px 2px 8px}
-.row{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);padding:14px;margin-bottom:10px;font-weight:400}
-.row b{display:block;font-size:17px;line-height:1.45}.row span{color:var(--dim);font-size:14px}
-.row.todo{border:2px solid var(--hot)}.row.todo .st{color:var(--hot);font-weight:700}
-.msg{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}
-.note{padding:12px 14px;border-radius:10px;background:#fff3d6;color:var(--warn);margin-bottom:12px}.note.good{background:#dff1ea;color:var(--act)}.note.bad{background:#fbe3de;color:#9b2512}
-.clips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.clips img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:6px;background:#fff;display:block}
-.clips button{padding:0;background:none}
-.bar{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px;margin-top:16px}
-.go{background:var(--act);color:#fff}.alt{background:#fff;border:2px solid var(--act);color:var(--act)}.quiet{background:none;color:var(--dim)}
-label{display:block;margin:14px 0 6px;font-weight:700}input{width:100%;min-height:52px;border:1px solid #9aa5af;border-radius:10px;padding:10px 14px;background:#fff}
-dialog{border:0;padding:0;background:#000;width:100vw;height:100vh;max-width:none;max-height:none;overflow:auto}dialog img{width:100%;display:block}dialog button{position:fixed;top:12px;right:12px;background:#fff}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-</style></head><body><header><h1 id="t">दिल्ली मॉनिटर</h1><button id="back" hidden>वापस</button><button id="more" hidden>मेन्यू</button></header>
-<main id="m"></main><dialog id="d"><img alt="अखबार की कटिंग"><button>बंद करें</button></dialog>
+@font-face{font-family:Anek;src:url(/font-hi.woff2) format("woff2");font-weight:100 800;font-display:swap;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF}
+@font-face{font-family:Anek;src:url(/font-en.woff2) format("woff2");font-weight:100 800;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+:root{--y:#ffc800;--y2:#ffe27a;--k:#14120b;--g:#0b7a43;--dim:#5e5a4e;--line:#e3dfd2;--paper:#f4f0e3;--pad:clamp(18px,5.6vw,26px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}body{font:500 17px/1.4 Anek,"Noto Sans Devanagari",sans-serif;color:var(--k);background:var(--y);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+:focus-visible{outline:3px solid #1b5fd9;outline-offset:3px}
+#app{position:relative;height:100%;max-width:480px;margin:auto;overflow:hidden;background:#fff}
+.v{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
+.v.in{animation:in .26s cubic-bezier(.2,.8,.2,1)}.v.back{animation:back .24s cubic-bezier(.2,.8,.2,1)}.v.fade{animation:fade .2s ease-out}.v.grow{animation:grow .5s cubic-bezier(.3,.7,.2,1)}
+@keyframes in{from{transform:translateX(36px);opacity:0}}@keyframes back{from{transform:translateX(-28px);opacity:0}}@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(100%)}}
+@keyframes grow{from{clip-path:circle(0 at 50% 88%)}to{clip-path:circle(150% at 50% 88%)}}@keyframes tick{from{stroke-dashoffset:120}}@keyframes nudge{50%{transform:translateX(8px)}}
+.scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}.scroll::-webkit-scrollbar,.clips::-webkit-scrollbar{display:none}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:60px;border-radius:16px;padding:5px 16px 0;font-size:20px;font-weight:700;line-height:1.3;transition:transform .12s ease-out}.btn:active,.press:active{transform:scale(.97)}.btn:disabled{opacity:.55}
+.k{background:var(--k);color:#fff}.yy{background:var(--y)}.gg{background:var(--g);color:#fff}.w{background:#fff}.q{color:var(--dim);font-size:18px;min-height:50px}.d{background:#35322a;color:#fff}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700;min-height:48px}.me{width:48px;height:48px;border-radius:50%;font-size:20px;font-weight:700;padding-top:4px}
+.hero{position:relative;overflow:hidden;flex:none;padding:18px var(--pad) 24px}.turn{background:var(--y2)}.hero>*{position:relative}.hero>.drain{position:absolute}
+.drain{position:absolute;inset:0;background:var(--y)}
+.big{font-size:clamp(88px,30.5vw,132px);font-weight:800;line-height:.9;letter-spacing:-.033em;font-variant-numeric:tabular-nums;margin:16px 0 0 -4px}.big.txt{font-size:clamp(40px,12.6vw,56px);line-height:1.2;letter-spacing:0;margin:6px 0 4px}
+.h1{font-size:clamp(25px,7.2vw,31px);font-weight:800;line-height:1.28;margin-top:12px;padding-top:6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.huge{font-size:clamp(42px,13.2vw,58px);font-weight:800;line-height:1.22;margin-top:24px}.soft{color:#e6e1d0;font-size:19px;line-height:1.45;margin-top:8px}
+.clk{font-size:clamp(52px,16.6vw,70px);font-weight:800;line-height:1;color:var(--y);font-variant-numeric:tabular-nums}
+.list{padding:16px var(--pad) 28px}.list h2{font-size:20px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:12px}.list h2 small{font-size:15px;font-weight:500;color:var(--dim)}
+.row{display:flex;gap:14px;width:100%;text-align:left;padding:11px 0;border-bottom:1px solid var(--line);font-size:17px;font-weight:600;line-height:1.35}.row i{width:50px;flex:none;font-style:normal;font-size:15px;color:var(--dim);padding-top:2px}.row span{flex:1;min-width:0;overflow-wrap:anywhere}.row em{display:block;font-style:normal;font-weight:500;font-size:15px;color:#0b6b3b}.row em.bad{color:#b22d17}.row em.wait{color:#7a5a00}
+.bar{position:relative;flex:none;height:68px;overflow:hidden;background:var(--y2)}.bar>div:last-child{position:relative;height:100%;display:flex;align-items:center;gap:6px;padding:0 var(--pad) 0 8px;font-size:19px;font-weight:700}.bar b{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;padding-top:5px}.bar span{flex:1}
+.ic{width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none}
+.clips{display:flex;gap:12px;overflow-x:auto;padding:18px var(--pad) 0;scrollbar-width:none}.clips button{flex:none;width:138px;height:186px;border:1px solid #d8d2bf;background:var(--paper);overflow:hidden;transition:transform .12s}.clips img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.story{padding:18px 0 16px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.story h3{font-size:23px;font-weight:800;line-height:1.3}.story p{margin-top:5px;font-size:18px;line-height:1.5;user-select:text;-webkit-user-select:text}.story small{display:block;margin-top:5px;font-size:15px;color:var(--dim)}.story a{color:#14509e}
+.foot{flex:none;padding:14px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.slide{position:relative;height:72px;border-radius:36px;background:var(--k);overflow:hidden;color:#fff}.slide>i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--g);border-radius:36px;transform:translateX(calc(-100% + 72px))}.slide>span{position:absolute;inset:5px 18px 0 78px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;text-align:center;line-height:1.25}
+.knob{position:absolute;left:6px;top:6px;width:60px;height:60px;border-radius:50%;background:var(--y);display:flex;align-items:center;justify-content:center;touch-action:none}.knob svg{animation:nudge 1.5s ease-in-out 3}.ease{transition:transform .25s cubic-bezier(.2,.9,.3,1)}
+.state{font-size:20px;font-weight:700;text-align:center;padding:14px 8px 10px}
+.sheet{background:#fff;border-radius:28px 28px 0 0;padding:28px 22px calc(18px + env(safe-area-inset-bottom));animation:up .32s cubic-bezier(.2,.9,.25,1)}.sheet h2{font-size:34px;font-weight:800;line-height:1.25;margin-bottom:14px}.ln{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:62px;border-top:1px solid var(--line);font-size:20px;font-weight:600}.ln:last-of-type{border-bottom:1px solid var(--line)}.ln u{text-decoration:none;color:#0b6b3b;font-size:18px;font-weight:700}.pill{min-height:46px;border-radius:23px;padding:4px 20px 0;font-size:17px;font-weight:700}
+.msg{position:absolute;left:14px;right:14px;top:14px;z-index:9;background:var(--k);color:#fff;border-radius:16px;padding:15px 18px 12px;font-size:18px;font-weight:600;animation:fade .2s;box-shadow:0 0 0 2px var(--y)}
+label{display:block;font-size:18px;font-weight:700;margin:16px 0 6px}input{width:100%;height:60px;border:2px solid var(--k);border-radius:16px;padding:4px 18px 0;background:#fff;font-size:23px;font-weight:600;user-select:text;-webkit-user-select:text}
+.bars div{height:16px;background:#ede9dc;margin:5px 0 3px}.bars div i{display:block;height:16px}.bars p{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:600;margin-top:15px}.bars p b{font-size:20px}.bars small{font-size:16px;color:var(--dim)}
+.zoom{flex:1;min-height:0;margin:8px 0 14px;overflow:auto;background:var(--paper);touch-action:pan-x pan-y pinch-zoom}.zoom img{width:100%;display:block}.zoom.x2 img{width:210%}
+@media(max-height:640px){.hero{padding-bottom:18px}.h1{-webkit-line-clamp:2;margin-top:4px}.big{font-size:84px;margin-top:10px}.gate{height:150px!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div id="app"></div>
 <script>
 "use strict";
-const $=s=>document.querySelector(s),m=$("#m"),N=window.Native||null;let who=null,view="list",openId=0,busy=false,known="";
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const when=s=>{if(!s)return"";const d=new Date(s),o={timeZone:"Asia/Kolkata"};const day=d.toLocaleDateString("en-GB",{...o,day:"2-digit",month:"2-digit"});
- const t=d.toLocaleTimeString("en-US",{...o,hour:"numeric",minute:"2-digit"});return new Date().toLocaleDateString("en-GB",o)===d.toLocaleDateString("en-GB",o)?t:day+", "+t};
-async function api(p,body,method){let r;try{r=await fetch("/api/"+p,{method:method||(body?"POST":"GET"),headers:{"X-App":"1",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined})}
- catch{throw Error("इंटरनेट नहीं चल रहा, दोबारा कोशिश करें")}
- const j=await r.json().catch(()=>({}));if(r.status===401&&p!=="login"){who=null;login();throw Error("लॉगिन करें")}
- if(!r.ok)throw Error(typeof j.detail==="string"?j.detail:"भरी हुई जानकारी ठीक नहीं है");return j}
-function head(t,back,more){$("#t").textContent=t;$("#back").hidden=!back;$("#more").hidden=!more}
-function say(t,k=""){document.querySelector(".note.live")?.remove();m.insertAdjacentHTML("afterbegin",`<p class="note live ${k}" role="status">${esc(t)}</p>`);scrollTo(0,0)}
-async function run(b,f){if(busy)return;busy=true;b.disabled=true;try{await f()}catch(e){say(e.message,"bad")}finally{busy=false;b.disabled=false}}
-function login(){view="login";head("दिल्ली मॉनिटर");m.innerHTML=`<form><label for="p">मोबाइल नंबर</label><input id="p" inputmode="numeric" autocomplete="username" maxlength="14" required>
-<label for="s">PIN या पासवर्ड</label><input id="s" type="password" autocomplete="current-password" required><button class="go" style="width:100%;margin-top:22px">लॉगिन करें</button></form>`;
- m.querySelector("form").onsubmit=e=>{e.preventDefault();run(e.target.querySelector("button"),async()=>{await api("login",{phone:$("#p").value,secret:$("#s").value});await start()})}}
-function status(r){if(r.status==="sent")return`${esc(r.sent_by)} ने भेजी, ${when(r.sent_at)}`;if(r.status==="missed")return"किसी ने नहीं भेजी";return r.locked_by?`${esc(r.locked_by)} अभी भेज रहे हैं`:"भेजना बाकी है"}
-function draw(rs){const card=r=>`<button class="row ${r.status==="pending"?"todo":""}" data-id="${r.id}"><span>${r.kind==="morning"?"सुबह के अखबार":"अपडेट"}, ${when(r.created)}, ${r.count} खबरें</span><b>${esc(r.first)}</b><span class="st">${status(r)}</span></button>`;
- const todo=rs.filter(r=>r.status==="pending"),old=rs.filter(r=>r.status!=="pending");
- m.innerHTML=`<h2>भेजनी हैं</h2>${todo.map(card).join("")||'<p class="msg">अभी कुछ भेजना बाकी नहीं है। नई रिपोर्ट आते ही अलर्ट आएगा।</p>'}${old.length?"<h2>पुरानी रिपोर्ट</h2>"+old.map(card).join(""):""}`;
- m.querySelectorAll(".row").forEach(b=>b.onclick=()=>show(+b.dataset.id))}
-async function list(){view="list";openId=0;head("दिल्ली मॉनिटर",false,true);try{const rs=await api("reports");known=JSON.stringify(rs);draw(rs);update()}catch(e){if(who)say(e.message,"bad")}}
-function update(){if(N&&who.app_version>N.version())m.insertAdjacentHTML("afterbegin",`<button class="row" id="up"><b>ऐप का नया वर्शन ${esc(who.app_version_name)} आ गया है</b><span>यहां दबाकर डाउनलोड और इंस्टॉल करें</span></button>`),$("#up").onclick=()=>N.openUrl(location.origin+"/download/app.apk")}
-async function show(id){view="report";openId=id;head("रिपोर्ट",true);m.innerHTML="";let r;try{r=await api("reports/"+id)}catch(e){return say(e.message,"bad")}
- N?.clearAlert(id);
- const done=r.status==="sent",busyBy=r.locked_by;
- m.innerHTML=(done?`<p class="note good">${esc(r.sent_by)} यह रिपोर्ट ${when(r.sent_at)} पर भेज चुके हैं।</p>`:busyBy?`<p class="note">अभी ${esc(busyBy)} इसे भेज रहे हैं।</p>`:"")+
- `<div class="msg">${esc(r.text)}</div>`+(r.image_urls.length?`<h2>कटिंग (${r.image_urls.length})</h2><div class="clips">${r.image_urls.map((u,i)=>`<button data-u="${u}" aria-label="कटिंग ${i+1} बड़ी करें"><img loading="lazy" src="${u}" alt="कटिंग ${i+1}"></button>`).join("")}</div>`:"")+
- (done||busyBy?"":`<div class="bar"><button class="go" id="s1">${r.image_urls.length?"1. समरी WhatsApp पर भेजें":"WhatsApp पर भेजें"}</button>
- ${r.image_urls.length?`<button class="go" id="s2">2. कटिंग WhatsApp पर भेजें</button>`:""}<div class="two"><button class="alt" id="ok">ग्रुप में भेज दिया</button><button class="alt" id="no" style="border-color:var(--line);color:var(--dim)">Skip</button></div></div>`);
- m.querySelectorAll(".clips button").forEach(b=>b.onclick=()=>{$("#d img").src=b.dataset.u;$("#d").showModal()});
- const after="ग्रुप में चला जाए तो नीचे \"ग्रुप में भेज दिया\" ज़रूर दबाएं।";
- if($("#s1"))$("#s1").onclick=e=>run(e.target,async()=>{await api(`reports/${id}/share`,{});if(N)N.shareText(r.text);else if(navigator.share)await navigator.share({text:r.text}).catch(()=>{});else await navigator.clipboard.writeText(r.text);say(N||navigator.share?after:"समरी कॉपी हो गई। WhatsApp में पेस्ट करें। "+after)});
- if($("#s2"))$("#s2").onclick=e=>run(e.target,async()=>{await api(`reports/${id}/share`,{});if(!N)throw Error("कटिंग सीधे भेजने के लिए Android ऐप चाहिए");N.shareImages(JSON.stringify(r.image_urls));say(after)});
- if($("#ok"))$("#ok").onclick=e=>run(e.target,async()=>{await api(`reports/${id}/sent`,{});await list();say("हो गया। बाकी लोगों को अब अलर्ट नहीं जाएगा।","good")});
- if($("#no"))$("#no").onclick=e=>run(e.target,async()=>{await api(`reports/${id}/skip`,{});await list();say("आपने छोड़ दिया। अलर्ट अगले व्यक्ति को जाएगा।")})}
-function menu(){view="menu";head("मेन्यू",true);m.innerHTML=`<p class="msg"><b>${esc(who.name)}</b><br>${who.role==="admin"?"एडमिन":"टीम"}${N?`<br>ऐप वर्शन ${esc(N.versionName())}`:""}</p><div class="bar">
- <button class="go" id="a">टेस्ट अलर्ट भेजें</button>${N?`<button class="alt" id="b">बैटरी सेटिंग खोलें</button><button class="alt" id="n">नोटिफिकेशन सेटिंग खोलें</button>`:""}<button class="quiet" id="o">लॉगआउट</button></div>
- <p style="color:var(--dim);font-size:15px">अलर्ट देर से आए तो बैटरी सेटिंग में इस ऐप को "No restrictions" या "Unrestricted" पर रखें।</p>`;
- $("#a").onclick=e=>run(e.target,async()=>{await api("test-alert",{});say("भेज दिया। कुछ सेकंड में अलर्ट आना चाहिए।","good")});
- if(N){$("#b").onclick=()=>N.batterySettings();$("#n").onclick=()=>N.notificationSettings()}
- $("#o").onclick=e=>run(e.target,async()=>{await api("logout?token="+encodeURIComponent(N?.token()||""),{});who=null;login()})}
-window.onToken=t=>{if(who&&t)api("device",{token:t}).catch(()=>{})};
-window.openReport=id=>{if(who)show(id);else openId=id};
-window.goBack=()=>{if($("#d").open){$("#d").close();return true}if(view==="report"||view==="menu"){list();return true}return false};
-async function start(){try{who=await api("me")}catch{return}if(N&&who.firebase)N.setFirebase(JSON.stringify(who.firebase));
- const q=+new URLSearchParams(location.search).get("report")||openId;history.replaceState(0,"","/app");q?show(q):list()}
-$("#back").onclick=()=>window.goBack();$("#more").onclick=menu;$("#d button").onclick=()=>$("#d").close();
-async function fresh(){if(who&&view==="list"&&!document.hidden&&!busy){try{const rs=await api("reports"),k=JSON.stringify(rs);if(k!==known&&view==="list"){known=k;draw(rs);update()}}catch{}}}
-setInterval(fresh,20000);document.addEventListener("visibilitychange",fresh);start();
+const N = window.Native || null, root = document.getElementById("app");
+const $ = (s, e = root) => e.querySelector(s), $$ = (s, e = root) => [...e.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } } };
+let who = store.get("who"), home = store.get("home"), skew = 0, view = "", cur = null, clip = 0, shared = {}, waiting = 0, timer;
+const now = () => Date.now() + skew, ms = (z) => new Date(z).getTime();
+const buzz = (n) => { if (N?.buzz) N.buzz(n); else try { navigator.vibrate?.(n); } catch { /* none */ } };
+const paint = (c, dark) => N?.bars?.(c, !!dark);
+
+// ---------- words ----------
+const part = (z, o) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", ...o }).format(new Date(z));
+const dayOf = (z) => part(z, { day: "2-digit", month: "2-digit", year: "numeric" });
+const clock12 = (z) => { const [h, m] = part(z, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).split(":"); return (+h % 12 || 12) + ":" + m; };
+const pahar = (z) => { const h = +part(z, { hour: "2-digit", hourCycle: "h23" }); return h < 4 ? "रात" : h < 12 ? "सुबह" : h < 16 ? "दोपहर" : h < 20 ? "शाम" : "रात"; };
+const dayWord = (z) => dayOf(z) === dayOf(now()) ? "आज" : dayOf(z) === dayOf(now() - 864e5) ? "कल" : part(z, { day: "2-digit", month: "2-digit" });
+const span = (s) => s < 60 ? `${s} सेकंड` : s < 3600 ? `${Math.floor(s / 60)} मिनट` + (s % 60 && s < 600 ? ` ${s % 60} सेकंड` : "") : `${Math.floor(s / 3600)} घंटे`;
+const about = (s) => s < 60 ? `${s} सेकंड` : `${Math.round(s / 60)} मिनट`;
+const initial = (n) => (Intl.Segmenter ? [...new Intl.Segmenter("hi").segment(n)][0]?.segment : [...n][0]) || "अ";
+const kind = (r) => r.kind === "morning" ? "सुबह के अखबार" : "नई खबरें";
+const size = (r) => `${r.count} ${r.count === 1 ? "खबर" : "खबरें"}` + (r.images ? `, ${r.images} कटिंग` : "");
+
+// ---------- server ----------
+async function api(path, body) {
+  let r;
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000);
+  try {
+    r = await fetch("/api/" + path, { method: body ? "POST" : "GET", signal: stop.signal, headers: { "X-App": "1", ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  } catch { const e = Error("इंटरनेट नहीं चल रहा, दोबारा कोशिश करें"); e.offline = true; throw e; } finally { clearTimeout(t); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && path !== "login") { forget(); login(); throw Error("दोबारा लॉगिन करें"); }
+  if (!r.ok) { const e = Error(typeof j.detail === "string" ? j.detail : "कुछ गड़बड़ हुई, दोबारा कोशिश करें"); e.offline = r.status >= 500; throw e; }
+  return j;
+}
+function forget() { who = home = null; ["who", "home", "queue"].forEach((k) => store.set(k, null)); try { caches?.delete("media"); } catch { /* no cache */ } }
+// "भेज दी" and "skip" show at once; if the network is down they wait here and go later.
+let flushing = null;
+function flush() { return flushing ||= drainQueue().finally(() => { flushing = null; }); }
+async function drainQueue() {
+  const q = store.get("queue") || [];
+  while (q.length) {
+    try { await api(`reports/${q[0].id}/${q[0].what}`, {}); } catch (e) { if (e.offline) return; if (who) say(e.message); }
+    q.shift(); store.set("queue", q);
+  }
+}
+async function later(id, what) { await flushing; store.set("queue", [...(store.get("queue") || []), { id, what }]); await flush(); load(); }
+let loading = false;
+async function load() {
+  if (!who || loading) return;
+  loading = true;
+  try {
+    const h = await api("home");
+    skew = ms(h.now) - Date.now();
+    for (const q of store.get("queue") || []) { const r = h.reports.find((x) => x.id === q.id); if (r?.status === "pending") r.my_turn = false; if (r && q.what === "sent") Object.assign(r, { status: "sent", sent_me: true, sent_by: who.name, sent_at: h.now }); }
+    home = h; store.set("home", h);
+    for (const r of h.reports) if (r.status === "pending") for (const c of r.clips || []) new Image().src = c.url; // ready before they are opened
+    if (view === "home") drawHome(); else if (view === "report" && cur) { const r = h.reports.find((x) => x.id === cur.id); if (r && (r.status !== cur.status || r.locked_by !== cur.locked_by)) { Object.assign(cur, r); foot(); } else if (r) { Object.assign(cur, r); tick(); } }
+  } catch (e) { if (!home && who) say(e.message); } finally { loading = false; }
+}
+
+// ---------- screens ----------
+function show(name, html, how = "fade") {
+  view = name; document.querySelector(".msg")?.remove();
+  root.innerHTML = `<div class="v ${how}">${html}</div>`;
+}
+let sayT;
+function say(t) { document.querySelector(".msg")?.remove(); root.insertAdjacentHTML("beforeend", `<div class="msg" role="status">${esc(t)}</div>`); clearTimeout(sayT); sayT = setTimeout(() => document.querySelector(".msg")?.remove(), 4500); }
+const on = (sel, f) => $$(sel).forEach((b) => b.addEventListener("click", f));
+const GATE = '<path d="M60 300V120h230v180h-62v-96a53 53 0 0 0-106 0v96z"/><path d="M48 104h254v18H48zM72 78h206v28H72zM104 54h142v26H104zM140 36h70v20h-70z"/>';
+
+function login() {
+  paint("#ffc800", true);
+  show("login", `<div class="scroll" style="display:flex;flex-direction:column"><div class="yy" style="flex:none;overflow:hidden"><h1 style="font-size:clamp(44px,13.3vw,58px);font-weight:800;line-height:1.22;padding:24px var(--pad) 0">दिल्ली मॉनिटर</h1><svg class="gate" aria-hidden="true" viewBox="0 0 350 264" style="display:block;width:100%;height:clamp(180px,34vh,290px)" preserveAspectRatio="xMidYMax meet"><circle cx="175" cy="176" r="146" fill="#ffe27a"/><g fill="#14120b" transform="translate(0 -36)">${GATE}</g></svg></div>
+  <form style="flex:1;display:flex;flex-direction:column;padding:6px var(--pad) calc(20px + env(safe-area-inset-bottom))"><label for="ph">मोबाइल नंबर</label><input id="ph" inputmode="numeric" autocomplete="username" maxlength="14" required><label for="pin">PIN <span style="font-weight:500;color:var(--dim)">(एडमिन: पासवर्ड)</span></label><input id="pin" type="password" autocomplete="current-password" required><div style="flex:1;min-height:22px"></div><button class="btn k">अंदर चलें</button></form></div>`);
+  $("form").onsubmit = async (e) => {
+    e.preventDefault(); const b = $("button"); b.disabled = true;
+    try { await api("login", { phone: $("#ph").value, secret: $("#pin").value }); document.activeElement?.blur(); await start(); } catch (x) { say(x.message); } finally { b.disabled = false; }
+  };
+}
+
+const pending = () => (home?.reports || []).filter((r) => r.status === "pending").reverse();
+const myTurn = () => pending().find((r) => r.my_turn && !r.locked_by);
+function row(r) {
+  const s = r.status === "sent" ? [r.sent_me ? "आपने भेजी" : `${r.sent_by} ने भेजी`, ""] : r.status === "missed" ? ["किसी ने नहीं भेजी", "bad"] : [r.locked_by ? `${r.locked_by} अभी भेज रहे हैं` : r.holder_me ? "आपके पास है" : r.holder ? `अभी ${r.holder} के पास है` : "भेजनी बाकी है", "wait"];
+  return `<button class="row" data-r="${r.id}"><i>${clock12(r.created)}</i><span>${esc(r.first)}<em class="${s[1]}">${dayWord(r.created)} ${pahar(r.created)}, ${esc(s[0])}${r.took_sec != null ? `, ${about(r.took_sec)} में` : ""}</em></span></button>`;
+}
+const meBtn = (c) => `<button class="me ${c}" data-menu aria-label="मेन्यू">${esc(initial(who.name))}</button>`;
+function hero(r) {
+  const more = pending().filter((x) => x !== r && x.my_turn).length;
+  return `<div class="hero turn"><div class="drain" data-drain="y"></div><div class="top"><span>दिल्ली मॉनिटर</span>${meBtn("k")}</div><div style="margin-top:10px;font-size:20px;font-weight:700">${esc(who.name)}, यह अभी भेजनी है</div>
+  <div data-clock="big"></div><div data-next style="font-size:17px"></div><div class="h1">${esc(r.first)}</div><div style="margin-top:4px">${kind(r)}: ${size(r)}${more ? `<b style="font-weight:700">, और ${more} रिपोर्ट बाकी</b>` : ""}</div><button class="btn k" data-r="${r.id}" style="margin-top:18px">रिपोर्ट खोलें</button></div>`;
+}
+function calm() {
+  const p = pending()[0], h = home.next_scan;
+  const [a, b] = p ? [p.locked_by ? `${p.locked_by} भेज रहे हैं` : p.holder && !p.holder_me ? `अभी ${p.holder} के पास है` : "एक रिपोर्ट बाकी है", "आपकी बारी आएगी तो फोन बजेगा।"] : ["अभी सब भेज दिया है", "नई रिपोर्ट आते ही फोन बजेगा। ऐप खुला रखने की ज़रूरत नहीं।"];
+  return `<div class="hero k" style="padding-bottom:30px"><div class="top"><span>दिल्ली मॉनिटर</span>${meBtn("yy")}</div><div class="huge">${esc(a)}</div><div class="soft">${b}</div>${h ? `<div style="margin-top:24px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="clk">${clock12(h)}</span><span style="font-size:19px;font-weight:600">बजे अगला स्कैन</span></div>` : ""}</div>`;
+}
+function owner() {
+  const p = pending()[0], T = home.team, most = Math.max(480, ...T.map((t) => t.avg_sec || 0)), miss = home.missed_today;
+  return `<div class="hero k"><div class="top"><span>दिल्ली मॉनिटर</span>${meBtn("yy")}</div><div style="display:flex;align-items:flex-end;gap:14px;margin-top:8px"><b style="font-size:clamp(96px,32vw,136px);font-weight:800;line-height:.95;letter-spacing:-.03em;color:var(--y)">${home.sent_today}</b><span style="font-size:21px;font-weight:700;line-height:1.35;padding-bottom:10px">रिपोर्ट आज<br>ग्रुप में गईं</span></div><div class="soft">${miss.length ? `${miss.length} छूट गई, ${miss.slice(0, 3).map((z) => pahar(z) + " " + clock12(z)).join(", ")} वाली` : "आज कोई नहीं छूटी"}</div></div>
+  ${p ? `<button class="yy" data-r="${p.id}" style="width:100%;flex:none;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px var(--pad)"><span style="min-width:0"><span style="display:block;font-size:16px;font-weight:600">${p.my_turn ? "अब आपके पास है" : p.holder ? `अभी ${esc(p.holder)} के पास` : "भेजनी बाकी है"}</span><b style="font-size:20px;font-weight:800;line-height:1.3">${esc(p.first)}</b></span><b data-clock="small" style="font-size:38px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;padding-top:5px"></b></button>` : ""}
+  <div class="list bars"><h2>आज कौन कितनी जल्दी भेजता है</h2>${T.map((t) => { const m = t.avg_sec, c = m == null ? "" : m < 240 ? "#0b7a43" : m < 420 ? "#ffc800" : "#c8321c"; return `<p><b>${esc(t.name)}</b><span>${m == null ? "अभी नहीं भेजी" : "औसत " + about(m)}</span></p><div><i style="width:${m == null ? 0 : Math.max(4, m / most * 100)}%;background:${c}"></i></div><small>${t.sent} ${t.sent === 1 ? "भेजी" : "भेजीं"}${t.skip ? `, ${t.skip} छोड़ी` : ""}</small>`; }).join("")}<button class="btn k" data-scan style="margin-top:22px">अभी स्कैन करें</button></div>`;
+}
+let drawn = "";
+function drawHome(how) {
+  const t = myTurn(), boss = who.role === "admin" && home.team, key = JSON.stringify([home.reports.map((r) => [r.id, r.status, r.locked_by, r.holder, r.my_turn, r.turn_end]), home.next_scan, home.sent_today, boss && home.team]);
+  if (view === "home" && !how && key === drawn) return tick();
+  drawn = key;
+  const top = view === "home" ? $(".scroll")?.scrollTop || 0 : 0;
+  const head = boss ? owner() : t ? hero(t) : calm(), rest = home.reports.filter((r) => r !== t || boss);
+  cur = boss ? pending()[0] || null : t || null;
+  paint(t && !boss ? "#ffe27a" : "#14120b", !!t && !boss);
+  show("home", `<div class="scroll">${head}<div class="list"><h2>${boss ? "सारी रिपोर्ट" : "पिछली रिपोर्ट"}<small>${boss ? "" : home.mine_today ? `आज आपने ${home.mine_today} ${home.mine_today === 1 ? "भेजी" : "भेजीं"}` : home.mine_yesterday ? `कल आपने ${home.mine_yesterday} ${home.mine_yesterday === 1 ? "भेजी" : "भेजीं"}` : ""}</small></h2>${rest.map(row).join("") || '<p style="padding:14px 0;color:var(--dim)">अभी कोई रिपोर्ट नहीं बनी है।</p>'}</div></div>`, how || "");
+  $(".scroll").scrollTop = top;
+  on("[data-r]", (e) => report(+e.currentTarget.dataset.r)); on("[data-menu]", menu);
+  on("[data-scan]", async (e) => { const b = e.currentTarget; b.disabled = true; try { await api("admin/scan", {}); say("स्कैन शुरू हो गया। 1-2 मिनट में रिपोर्ट आएगी।"); } catch (x) { say(x.message); } b.disabled = false; });
+  drains();
+}
+function goHome(how = "back") { if (home) drawHome(how); else { paint("#ffc800", true); show("home", '<div class="yy" style="flex:1;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">दिल्ली मॉनिटर</div>'); } load(); }
+
+// The yellow runs down with the clock. Only a transform moves, so cheap phones keep up.
+function drains() { level(false); tick(); }
+function level(smooth) {
+  const r = cur, end = r?.turn_end && r.status === "pending" ? ms(r.turn_end) : 0;
+  $$("[data-drain]").forEach((d) => {
+    const ax = d.dataset.drain === "y" ? "Y" : "X", f = end ? Math.max(0, Math.min(1, (end - now() - (smooth ? 1000 : 0)) / (end - ms(r.turn_start)))) : 1;
+    d.style.transformOrigin = ax === "Y" ? "bottom" : "left"; d.style.transition = smooth ? "transform 1s linear" : "none"; d.style.transform = `scale${ax}(${f})`;
+  });
+}
+function tick() {
+  const r = cur; if (!r) return;
+  const end = r.turn_end ? ms(r.turn_end) : 0, left = Math.max(0, Math.ceil((end - now()) / 1000)), t = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  const late = Math.max(1, Math.floor((now() - ms(r.created)) / 60000));
+  $$("[data-clock]").forEach((c) => {
+    if (c.dataset.clock === "big") { const run = end && left; c.className = run ? "big" : "big txt"; c.textContent = run ? t : `${span(late * 60)} से रुकी है`; } else c.textContent = r.status === "pending" && end && left ? t : "";
+  });
+  const n = $("[data-next]"); if (n) n.textContent = end && left ? `में नहीं भेजी, तो ${r.next_name} को चली जाएगी` : end ? `${r.next_name} को जा रही है, आप अब भी भेज सकते हैं` : "अब आगे कोई नहीं है, आप ही भेजें";
+}
+
+async function report(id, how = "in") {
+  let r = home?.reports.find((x) => x.id === id);
+  if (!r?.stories) { try { r = await api("reports/" + id); } catch (e) { return say(e.message); } } else api("reports/" + id).catch(() => {});
+  cur = r; N?.clearAlert?.(id); paint(r.status === "pending" ? "#ffc800" : "#ffffff", true);
+  const wait = r.status === "pending";
+  show("report", `<div class="bar" ${wait ? "" : 'style="background:#fff;border-bottom:1px solid var(--line)"'}>${wait ? '<div class="drain" data-drain="x"></div>' : ""}<div><button class="ic" data-back aria-label="वापस"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span style="padding-top:4px">${kind(r)}</span><b data-clock="small"></b></div></div>
+  <div class="scroll">${r.clips?.length ? `<div class="clips">${r.clips.map((c, i) => `<button class="press" data-c="${i}" aria-label="कटिंग ${i + 1} बड़ी करें"><img src="${esc(c.url)}" alt="" decoding="async"></button>`).join("")}</div>` : ""}<div style="padding:4px var(--pad) 20px">${r.stories.map((s) => `<div class="story"><h3>${esc(s.headline)}</h3><p>${esc(s.summary)}</p><small>${esc(s.source)}${s.link ? `. <a href="${esc(s.link)}">लिंक खोलें</a>` : ""}</small></div>`).join("")}</div></div><div class="foot"></div>`, how);
+  on("[data-back]", () => goHome()); on("[data-c]", (e) => zoom(+e.currentTarget.dataset.c));
+  foot(); drains();
+}
+function foot() {
+  const f = $(".foot"), r = cur; if (!f) return;
+  if (r.status === "sent") { f.innerHTML = `<div class="state" style="color:var(--g)">${r.sent_me ? "आपने" : esc(r.sent_by) + " ने"} ${dayWord(r.sent_at)} ${clock12(r.sent_at)} पर भेज दी है</div>`; return; }
+  if (r.locked_by) { f.innerHTML = `<div class="state">अभी ${esc(r.locked_by)} भेज रहे हैं</div>`; return; }
+  const asks = r.my_turn && r.next_name;
+  f.innerHTML = `<div class="slide"><i></i><span>सरकाकर WhatsApp पर भेजें</span><button class="knob" aria-label="WhatsApp पर भेजें"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#14120b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>${asks ? `<button class="btn q" data-skip>अभी नहीं, ${esc(r.next_name)} को भेजें</button>` : ""}`;
+  slider(); on("[data-skip]", () => { r.my_turn = false; later(r.id, "skip"); goHome(); say(`ठीक है, ${r.next_name} को अलर्ट जा रहा है।`); });
+}
+function slider() {
+  const box = $(".slide"), k = $(".knob"), fill = $(".slide>i"); let x0 = 0, x = 0, drag = false, moved = false, done = false;
+  const put = (v, ease) => { x = v; for (const e of [k, fill]) e.classList.toggle("ease", !!ease); k.style.transform = `translateX(${v}px)`; fill.style.transform = `translateX(calc(-100% + ${v + 72}px))`; };
+  const max = () => box.clientWidth - 72;
+  const fire = () => { if (done) return; done = true; put(max(), true); buzz(40); setTimeout(() => shareNow().then((ok) => { if (!ok) { done = false; if (k.isConnected) put(0, true); } }), 180); };
+  k.onpointerdown = (e) => { if (done) return; drag = true; moved = false; x0 = e.clientX; k.setPointerCapture(e.pointerId); };
+  k.onpointermove = (e) => { if (!drag) return; const v = Math.max(0, Math.min(max(), e.clientX - x0)); if (v > 4) moved = true; put(v); };
+  k.onpointerup = k.onpointercancel = () => { if (!drag) return; drag = false; if (x > max() * 0.75) fire(); else put(0, true); };
+  k.onclick = () => { if (moved) moved = false; else fire(); };
+}
+async function hand(text) {
+  if (N) { N.shareText(text); return; }
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch { /* closed */ } }
+  try { await navigator.clipboard.writeText(text); say("समरी कॉपी हो गई, WhatsApp में पेस्ट करें"); } catch { say("इस ब्राउज़र से शेयर नहीं हो सकता, ऐप से भेजें"); }
+}
+async function shareNow() {
+  const r = cur;
+  try { await api(`reports/${r.id}/share`, {}); } catch (e) { if (!e.offline) { say(e.message); load(); return false; } }
+  shared[r.id] = { text: true }; await hand(r.text); ask(r); return true;
+}
+function ask(r = cur) {
+  cur = r; paint("#ffc800", true); const s = shared[r.id] || {};
+  show("ask", `<div class="yy" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;min-height:0"><div style="padding:30px 26px;overflow:hidden"><div style="font-size:18px;font-weight:600">WhatsApp से वापस आए?</div><div style="margin-top:2px;padding-top:8px;font-size:clamp(30px,9.6vw,42px);font-weight:800;line-height:1.26;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(r.first)}</div></div>
+  <div class="sheet"><h2>ग्रुप में पहुंच गई?</h2><div class="ln"><span>समरी</span><u>शेयर की</u></div>${r.images ? `<div class="ln"><span>${r.images} कटिंग</span>${s.clips ? "<u>शेयर कीं</u>" : '<button class="pill k press" data-cl>अब ये भेजें</button>'}</div>` : ""}<button class="btn gg" data-ok style="min-height:70px;font-size:22px;margin-top:20px">हां, ग्रुप में भेज दी</button><button class="btn q" data-again>नहीं गई, दोबारा भेजूं</button></div></div>`);
+  on("[data-cl]", () => { if (!N) return say("कटिंग सीधे भेजने के लिए Android ऐप चाहिए"); buzz(20); api(`reports/${r.id}/share`, {}).catch(() => {}); N.shareImages(JSON.stringify(r.clips.map((c) => c.url))); shared[r.id].clips = true; ask(r); $(".sheet").style.animation = "none"; });
+  on("[data-again]", () => report(r.id, "back")); on("[data-ok]", () => sent(r));
+}
+function sent(r) {
+  buzz(70); later(r.id, "sent"); const s = Math.max(1, Math.round((now() - ms(r.my_start || r.turn_start || r.created)) / 1000));
+  Object.assign(home?.reports.find((x) => x.id === r.id) || {}, { status: "sent", sent_me: true, sent_by: who.name, sent_at: new Date(now()).toISOString(), my_turn: false });
+  paint("#0b7a43", false);
+  show("sent", `<div class="gg" style="flex:1;display:flex;flex-direction:column;padding:clamp(40px,11vh,96px) 26px calc(26px + env(safe-area-inset-bottom))"><svg role="img" aria-label="भेज दी" viewBox="0 0 100 100" fill="none" stroke="#ffc800" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" style="width:clamp(130px,48vw,200px);margin-left:-12px"><path d="M14 54l24 24 48-54" stroke-dasharray="120" style="animation:tick .45s .2s ease-out backwards"/></svg><div style="margin-top:20px;font-size:clamp(70px,23.5vw,104px);font-weight:800;line-height:1.2">भेज दी</div><div style="font-size:26px;font-weight:700">${span(s)} में</div><div style="margin-top:16px;font-size:20px;line-height:1.5">अब किसी और को अलर्ट नहीं जाएगा।</div><div style="flex:1;min-height:16px"></div><button class="btn w" data-ok style="color:var(--k)">ठीक है</button></div>`, "grow");
+  on("[data-ok]", () => goHome("fade"));
+}
+function zoom(i) {
+  const L = cur.clips; clip = (i + L.length) % L.length; const c = L[clip]; paint("#14120b", false);
+  show("clip", `<div class="k" style="flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 18px calc(20px + env(safe-area-inset-bottom))"><div class="top"><span style="font-weight:600">कटिंग ${clip + 1} / ${L.length}</span><button data-x style="min-height:48px;padding:4px 8px 0;color:var(--y)">बंद करें</button></div><div style="font-size:17px;color:#e6e1d0">${esc(c.source)}</div><div class="zoom"><img src="${esc(c.url)}" alt="${esc(c.title)}"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="btn d" data-p>पिछली</button><button class="btn yy" data-n style="color:var(--k)">अगली</button></div></div>`, view === "clip" ? "" : "fade");
+  on("[data-x]", () => report(cur.id, "fade")); on("[data-p]", () => zoom(clip - 1)); on("[data-n]", () => zoom(clip + 1));
+  const z = $(".zoom"); let sx = 0; z.onclick = () => z.classList.toggle("x2");
+  z.ontouchstart = (e) => { sx = e.touches.length === 1 ? e.touches[0].clientX : NaN; }; z.ontouchend = (e) => { const d = e.changedTouches[0].clientX - sx; if (!z.classList.contains("x2") && Math.abs(d) > 70) zoom(clip + (d < 0 ? 1 : -1)); };
+}
+function menu() {
+  paint("#14120b", false);
+  show("menu", `<div class="k hero"><div class="top"><span>मेन्यू</span><button data-back style="color:var(--y);min-height:48px;padding:4px 8px 0">बंद करें</button></div><div class="huge" style="margin-top:10px">${esc(who.name)}</div><div class="soft">${who.role === "admin" ? "एडमिन" : "टीम"}${N ? `, ऐप वर्शन ${esc(N.versionName())}` : ""}</div></div><div class="scroll"><div class="list" style="display:grid;gap:12px"><button class="btn yy" data-t>टेस्ट अलर्ट भेजें</button>${N ? '<button class="btn" data-b style="background:#ede9dc">बैटरी सेटिंग</button><button class="btn" data-n style="background:#ede9dc">नोटिफिकेशन सेटिंग</button>' : ""}${who.panel && who.role === "admin" ? '<button class="btn" data-p style="background:#ede9dc">पूरा पैनल खोलें</button>' : ""}<p style="color:var(--dim)">अलर्ट देर से आए तो बैटरी सेटिंग में इस ऐप को "No restrictions" या "Unrestricted" पर रखें।</p><button class="btn q" data-o>लॉगआउट</button></div></div>`, "in");
+  on("[data-back]", () => goHome()); on("[data-b]", () => N.batterySettings()); on("[data-n]", () => N.notificationSettings()); on("[data-p]", () => { if (N) N.openUrl(location.origin + who.panel); else location.href = who.panel; });
+  on("[data-t]", async (e) => { const b = e.currentTarget; b.disabled = true; try { await api("test-alert", {}); say("भेज दिया। कुछ सेकंड में अलर्ट आना चाहिए।"); } catch (x) { say(x.message); } b.disabled = false; });
+  on("[data-o]", async () => { try { await api("logout?token=" + encodeURIComponent(N?.token?.() || ""), {}); forget(); login(); } catch (x) { if (who) say(x.message); } });
+}
+
+// ---------- called by the Android side ----------
+window.onToken = (t) => { if (who && t) api("device", { token: t }).catch(() => {}); };
+window.openReport = (id) => { if (!who) { waiting = id; return; } load().then(() => report(id)); };
+window.appResumed = () => { flush().then(load); if (cur) drains(); };
+window.goBack = () => { if (view === "clip") { report(cur.id, "fade"); return true; } if (view === "ask") { report(cur.id, "back"); return true; } if (["report", "menu", "sent"].includes(view)) { goHome(); return true; } return false; };
+
+function update() {
+  if (!N || !who || !(who.app_version > N.version())) return;
+  say(`ऐप का नया वर्शन ${who.app_version_name} आ गया है। यहां दबाकर डाउनलोड करें।`); clearTimeout(sayT);
+  document.querySelector(".msg").onclick = () => N.openUrl(location.origin + "/download/app.apk");
+}
+async function start() {
+  const want = +new URLSearchParams(location.search).get("report") || waiting; waiting = 0;
+  if (location.search) history.replaceState(0, "", "/app");
+  if (who && home && !want) drawHome("fade"); // last known screen first, fresh data right after
+  try { who = await api("me"); store.set("who", who); } catch (e) { if (!who) { if (view !== "login") login(); return; } if (!home) return say(e.message); }
+  if (N && who.firebase) N.setFirebase(JSON.stringify(who.firebase));
+  await flush(); await load();
+  if (want) await report(want); else if (view !== "home" && home) drawHome("fade");
+  update();
+}
+clearInterval(timer); timer = setInterval(() => { if (!document.hidden) { tick(); level(true); } }, 1000);
+setInterval(() => { if (!document.hidden) load(); }, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) window.appResumed(); });
+window.addEventListener("online", () => flush().then(load));
+if ("serviceWorker" in navigator && location.pathname === "/app") navigator.serviceWorker.register("/sw.js").catch(() => {});
+start();
 </script></body></html>

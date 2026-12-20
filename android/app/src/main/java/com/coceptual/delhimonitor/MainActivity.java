@@ -9,11 +9,15 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
 import android.text.InputType;
+import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
@@ -50,6 +54,10 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
+        web.setBackgroundColor(0xFFFFC800);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        bars(0xFFFFC800, true);
         setContentView(web);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -86,6 +94,19 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("!!(window.goBack&&goBack())", r -> {
             if (!"true".equals(r)) moveTaskToBack(true);
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (loaded) js("window.appResumed&&appResumed()");
+    }
+
+    /** Colours the status and navigation bars like the screen, with dark or light icons. */
+    private void bars(int color, boolean darkIcons) {
+        getWindow().setStatusBarColor(color);
+        int flags = darkIcons ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0;
+        getWindow().getDecorView().setSystemUiVisibility(flags);
     }
 
     @Override
@@ -214,6 +235,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface public int version() { return BuildConfig.VERSION_CODE; }
         @JavascriptInterface public String versionName() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public String token() { return App.prefs(MainActivity.this).getString("token", ""); }
+
+        @JavascriptInterface
+        public void bars(String color, boolean darkIcons) {
+            if (!color.matches("#[0-9a-fA-F]{6}")) return;
+            runOnUiThread(() -> MainActivity.this.bars(Color.parseColor(color), darkIcons));
+        }
+
+        @JavascriptInterface
+        public void buzz(int ms) {
+            Vibrator v = getSystemService(Vibrator.class);
+            if (v == null || ms <= 0 || ms > 200) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                v.vibrate(ms);
+            }
+        }
 
         @JavascriptInterface
         public void setFirebase(String json) {

@@ -44,7 +44,7 @@ docker compose exec web python -m app.cli load-sources starter_sources.csv
 3. Actions > "APK बनाएं" > Run workflow। 5 मिनट बाद नीचे Artifacts में APK मिलेगा।
 4. फाइल के नाम में `-v` के बाद वाला नंबर वर्शन नंबर है। पैनल > सेटिंग > Android ऐप में APK और यही नंबर डालें। टीम `https://DOMAIN/download/app.apk` से इंस्टॉल करेगी।
 
-ऐप की स्क्रीन सर्वर से आती हैं, इसलिए ज़्यादातर बदलावों में नया APK नहीं लगेगा।
+ऐप का डिज़ाइन `server/app/static/app.html` में है और फोन में सेव रहता है (`sw.js`), इसलिए तुरंत खुलता है। डिज़ाइन बदलने पर नया APK नहीं लगेगा: सर्वर पर बदलें, टीम को अगली बार ऐप खोलने पर दिख जाएगा। वाइब्रेशन, अलर्ट और WhatsApp शेयर Android की तरफ हैं, उनमें बदलाव पर नया APK लगेगा।
 
 ## 5. हर फोन पर
 

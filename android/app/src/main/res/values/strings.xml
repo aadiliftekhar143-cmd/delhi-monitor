@@ -3,6 +3,10 @@
     <string name="app_name">दिल्ली मॉनिटर</string>
     <string name="channel_name">नई रिपोर्ट</string>
     <string name="no_internet">सर्वर से जुड़ नहीं पा रहे। इंटरनेट देखें।</string>
+    <string name="open">खोलें</string>
+    <string name="not_now">अभी नहीं</string>
+    <string name="skipped">ठीक है, अगले को अलर्ट जा रहा है</string>
+    <string name="skip_failed">नहीं हुआ। ऐप खोलकर देखें।</string>
     <string name="retry">दोबारा कोशिश करें</string>
     <string name="change_server">सर्वर का पता बदलें</string>
     <string name="server_title">सर्वर का पता</string>
