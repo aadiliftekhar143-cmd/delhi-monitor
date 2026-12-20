@@ -8,7 +8,7 @@ on:
   push:
     paths: ["android/**", ".github/workflows/build-apk.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -37,3 +37,11 @@ jobs:
       - run: cp android/app/build/outputs/apk/release/app-release.apk "delhi-monitor-${VERSION_NAME}-v${VERSION_CODE}.apk"
       - uses: actions/upload-artifact@v4
         with: { name: delhi-monitor-apk, path: "*.apk" }
+      - name: डाउनलोड लिंक बनाना
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "delhi-monitor-${VERSION_NAME}-v${VERSION_CODE}.apk" delhi-monitor.apk
+          gh release create "v${VERSION_CODE}" delhi-monitor.apk --target "$GITHUB_SHA" --latest \
+            --title "Delhi Monitor ${VERSION_NAME} (${VERSION_CODE})" --notes "APK"
