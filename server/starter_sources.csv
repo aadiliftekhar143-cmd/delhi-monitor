@@ -1,0 +1,41 @@
+kind,value,label,active
+x,INCDelhi,दिल्ली कांग्रेस,1
+x,BJP4Delhi,दिल्ली भाजपा,0
+x,AamAadmiParty,आम आदमी पार्टी,0
+x,CMODelhi,दिल्ली CM ऑफिस,0
+x,LtGovDelhi,दिल्ली LG,0
+x,MCD_Delhi,MCD,0
+x,DelhiPolice,दिल्ली पुलिस,0
+x,DelhiJalBoard,दिल्ली जल बोर्ड,0
+x,ANI,ANI,0
+x,PTI_News,PTI,0
+facebook,INCDelhi,दिल्ली कांग्रेस,1
+facebook,BJP4Delhi,दिल्ली भाजपा,0
+facebook,AamAadmiParty,आम आदमी पार्टी,0
+youtube,@INCDelhiOfficial,दिल्ली कांग्रेस,1
+youtube,@aajtak,आज तक,0
+youtube,@ndtvindia,NDTV India,0
+google,दिल्ली सरकार,,1
+google,दिल्ली MCD,,1
+google,दिल्ली मुख्यमंत्री,,1
+google,दिल्ली उपराज्यपाल,,1
+google,दिल्ली विधानसभा,,1
+google,दिल्ली कांग्रेस,,1
+google,दिल्ली भाजपा,,1
+google,दिल्ली आम आदमी पार्टी,,1
+google,देवेंद्र यादव कांग्रेस,,1
+google,दिल्ली प्रदूषण,,1
+google,यमुना दिल्ली,,1
+google,दिल्ली जल बोर्ड पानी,,1
+google,दिल्ली कूड़ा लैंडफिल,,1
+google,दिल्ली बुलडोज़र अतिक्रमण,,1
+google,दिल्ली पुलिस अपराध,,1
+google,DTC बस दिल्ली,,1
+google,दिल्ली स्कूल फीस,,1
+google,दिल्ली अस्पताल मोहल्ला क्लिनिक,,1
+google,Delhi government news,,1
+google,MCD Delhi news,,1
+epaper,Hindustan Delhi,हिन्दुस्तान,1
+epaper,Dainik Bhaskar Delhi,दैनिक भास्कर,1
+epaper,Hindi paper 3,तीसरा हिंदी अखबार (नाम बदलें),0
+epaper,English paper,इंग्लिश अखबार (नाम बदलें),0

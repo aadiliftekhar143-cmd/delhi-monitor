@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">दिल्ली मॉनिटर</string>
+    <string name="channel_name">नई रिपोर्ट</string>
+    <string name="no_internet">सर्वर से जुड़ नहीं पा रहे। इंटरनेट देखें।</string>
+    <string name="retry">दोबारा कोशिश करें</string>
+    <string name="change_server">सर्वर का पता बदलें</string>
+    <string name="server_title">सर्वर का पता</string>
+    <string name="save">सेव करें</string>
+    <string name="bad_server">पता https:// से शुरू होना चाहिए</string>
+    <string name="no_whatsapp">इस फोन में WhatsApp नहीं मिला</string>
+    <string name="images_failed">कटिंग डाउनलोड नहीं हुईं, दोबारा कोशिश करें</string>
+    <string name="preparing">कटिंग तैयार हो रही हैं...</string>
+</resources>

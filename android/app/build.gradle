@@ -1,0 +1,45 @@
+plugins { id "com.android.application" }
+
+def env = { k, d -> System.getenv(k) ?: d }
+
+android {
+    namespace "com.coceptual.delhimonitor"
+    compileSdk 35
+    defaultConfig {
+        applicationId "com.coceptual.delhimonitor"
+        minSdk 24
+        targetSdk 34
+        versionCode env("VERSION_CODE", "1").toInteger()
+        versionName env("VERSION_NAME", "1.0")
+        // e.g. https://monitor.example.com ; when empty the app asks for it on first start
+        buildConfigField "String", "SERVER_URL", "\"${env('SERVER_URL', '')}\""
+    }
+    buildFeatures { buildConfig true }
+    lint { checkReleaseBuilds false }
+    signingConfigs {
+        release {
+            if (System.getenv("KEYSTORE_FILE")) {
+                storeFile file(System.getenv("KEYSTORE_FILE"))
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias "monitor"
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv("KEYSTORE_FILE") ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.core:core:1.13.1"
+    implementation platform("com.google.firebase:firebase-bom:33.7.0")
+    implementation "com.google.firebase:firebase-messaging"
+}

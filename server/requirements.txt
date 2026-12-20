@@ -1,0 +1,12 @@
+fastapi==0.168.3
+uvicorn==0.54.0
+SQLAlchemy==2.1.10
+psycopg[binary]>=3.2
+httpx==0.29.0
+anthropic==2.23.0
+google-auth==2.63.7
+requests==2.34.2
+pillow>=12
+pypdfium2==5.14.0
+python-multipart==0.0.32
+playwright==1.63.0

@@ -1,0 +1,11 @@
+.env
+secrets/
+*.jks
+*.db
+data/
+__pycache__/
+.pytest_cache/
+*-session.json
+build/
+.gradle/
+local.properties
