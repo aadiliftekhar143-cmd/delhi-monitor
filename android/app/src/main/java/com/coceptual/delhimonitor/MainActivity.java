@@ -7,12 +7,15 @@ import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
@@ -48,6 +51,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private String server;
     private boolean loaded;
+    private boolean demo;
+    private static final String DEMO = "file:///android_asset/demo/index.html";
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -70,11 +75,16 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
         server = App.server(this);
-        if (server.isEmpty()) askServer();
+        demo = server.isEmpty() && App.prefs(this).getBoolean("demo", false);
+        if (server.isEmpty() && !demo) askServer();
         else load(getIntent());
     }
 
     private void load(Intent i) {
+        if (demo) {
+            web.loadUrl(DEMO);
+            return;
+        }
         int report = i == null ? 0 : i.getIntExtra("report", 0);
         web.loadUrl(server + "/app" + (report > 0 ? "?report=" + report : ""));
     }
@@ -84,7 +94,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         setIntent(i);
         int report = i.getIntExtra("report", 0);
-        if (report <= 0 || server.isEmpty()) return;
+        if (report <= 0 || (server.isEmpty() && !demo)) return;
         if (loaded) js("window.openReport&&openReport(" + report + ")");
         else load(i);
     }
@@ -127,7 +137,14 @@ public class MainActivity extends Activity {
         box.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         box.setText(server.isEmpty() ? "https://" : server);
         AlertDialog d = new AlertDialog.Builder(this).setTitle(R.string.server_title).setView(box)
-                .setCancelable(false).setPositiveButton(R.string.save, null).create();
+                .setMessage(R.string.server_help)
+                .setCancelable(false).setPositiveButton(R.string.save, null)
+                .setNeutralButton(R.string.see_demo, (x, w) -> {
+                    demo = true;
+                    server = "";
+                    App.prefs(this).edit().putBoolean("demo", true).remove("server").apply();
+                    load(null);
+                }).create();
         d.show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             Uri u = Uri.parse(box.getText().toString().trim());
@@ -136,7 +153,8 @@ public class MainActivity extends Activity {
                 return;
             }
             server = "https://" + u.getEncodedAuthority();
-            App.prefs(this).edit().putString("server", server).apply();
+            demo = false;
+            App.prefs(this).edit().putString("server", server).remove("demo").apply();
             d.dismiss();
             load(null);
         });
@@ -242,6 +260,18 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> MainActivity.this.bars(Color.parseColor(color), darkIcons));
         }
 
+        /** Demo only: a sample alert after five seconds, so the phone can be locked first. */
+        @JavascriptInterface
+        public void demoAlert(int id, String title, String body) {
+            if (!demo) return;
+            Context c = getApplicationContext();
+            new Handler(Looper.getMainLooper()).postDelayed(() -> PushService.show(c, id, id, title, body,
+                    System.currentTimeMillis() + 5 * 60_000L, false), 5000);
+        }
+
+        @JavascriptInterface
+        public void changeServer() { runOnUiThread(MainActivity.this::askServer); }
+
         @JavascriptInterface
         public void buzz(int ms) {
             Vibrator v = getSystemService(Vibrator.class);
@@ -304,7 +334,7 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageFinished(WebView v, String url) {
-            loaded = url.startsWith(server);
+            loaded = demo ? url.startsWith(DEMO) : !server.isEmpty() && url.startsWith(server);
         }
 
         @Override

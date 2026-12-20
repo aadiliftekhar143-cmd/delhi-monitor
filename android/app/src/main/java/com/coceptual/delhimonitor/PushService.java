@@ -2,6 +2,7 @@ package com.coceptual.delhimonitor;
 
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
 import androidx.core.app.NotificationCompat;
 import com.google.firebase.messaging.FirebaseMessagingService;
@@ -9,6 +10,7 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.util.Map;
 import org.json.JSONObject;
 
+/** Receives alerts from Firebase and shows them. */
 public class PushService extends FirebaseMessagingService {
     private static final int TEST_ID = 1000000000;
 
@@ -23,33 +25,37 @@ public class PushService extends FirebaseMessagingService {
             return;
         }
         if (!"report".equals(type) && !"test".equals(type)) return;
-        int nid = "test".equals(type) ? TEST_ID : id;
-        Intent open = new Intent(this, MainActivity.class).putExtra("report", id)
+        show(this, "test".equals(type) ? TEST_ID : id, id, d.get("title"), d.get("body"), time(d.get("until")),
+                "report".equals(type));
+    }
+
+    /** Also used by the demo, which has no server: there the skip button is left out. */
+    static void show(Context c, int nid, int report, String title, String body, long until, boolean canSkip) {
+        Intent open = new Intent(c, MainActivity.class).putExtra("report", report)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent tap = PendingIntent.getActivity(this, nid, open, flags);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(this, App.CHANNEL)
+        PendingIntent tap = PendingIntent.getActivity(c, nid, open, flags);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, App.CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setColor(0xFFFFC800)
-                .setContentTitle(d.get("title"))
-                .setContentText(d.get("body"))
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(d.get("body")))
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)
                 .setContentIntent(tap);
-        if ("report".equals(type)) {
-            Intent skip = new Intent(this, SkipReceiver.class).putExtra("report", id);
-            b.addAction(0, getString(R.string.open), tap)
-                    .addAction(0, getString(R.string.not_now), PendingIntent.getBroadcast(this, nid, skip, flags));
-            long until = time(d.get("until"));
-            if (until > System.currentTimeMillis()) { // a live countdown on the alert itself
-                b.setWhen(until).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true);
-            }
+        if (report > 0) b.addAction(0, c.getString(R.string.open), tap);
+        if (canSkip) {
+            Intent skip = new Intent(c, SkipReceiver.class).putExtra("report", report);
+            b.addAction(0, c.getString(R.string.not_now), PendingIntent.getBroadcast(c, nid, skip, flags));
         }
-        nm.notify(nid, b.build());
+        if (until > System.currentTimeMillis()) { // a live countdown on the alert itself
+            b.setWhen(until).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true);
+        }
+        c.getSystemService(NotificationManager.class).notify(nid, b.build());
     }
 
     private static long time(String s) {

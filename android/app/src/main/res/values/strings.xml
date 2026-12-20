@@ -10,6 +10,8 @@
     <string name="retry">दोबारा कोशिश करें</string>
     <string name="change_server">सर्वर का पता बदलें</string>
     <string name="server_title">सर्वर का पता</string>
+    <string name="server_help">यह पता आपकी टेक टीम देगी। सर्वर अभी नहीं बना है तो डेमो देखें।</string>
+    <string name="see_demo">डेमो देखें</string>
     <string name="save">सेव करें</string>
     <string name="bad_server">पता https:// से शुरू होना चाहिए</string>
     <string name="no_whatsapp">इस फोन में WhatsApp नहीं मिला</string>
