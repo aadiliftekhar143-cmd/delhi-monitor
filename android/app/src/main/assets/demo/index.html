@@ -37,7 +37,8 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 .state{font-size:20px;font-weight:700;text-align:center;padding:14px 8px 10px}
 .sheet{background:#fff;border-radius:28px 28px 0 0;padding:28px 22px calc(18px + env(safe-area-inset-bottom));animation:up .32s cubic-bezier(.2,.9,.25,1)}.sheet h2{font-size:34px;font-weight:800;line-height:1.25;margin-bottom:14px}.ln{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:62px;border-top:1px solid var(--line);font-size:20px;font-weight:600}.ln:last-of-type{border-bottom:1px solid var(--line)}.ln u{text-decoration:none;color:#0b6b3b;font-size:18px;font-weight:700}.pill{min-height:46px;border-radius:23px;padding:4px 20px 0;font-size:17px;font-weight:700}
 .msg{position:absolute;left:14px;right:14px;top:14px;z-index:9;background:var(--k);color:#fff;border-radius:16px;padding:15px 18px 12px;font-size:18px;font-weight:600;animation:fade .2s;box-shadow:0 0 0 2px var(--y)}
-label{display:block;font-size:18px;font-weight:700;margin:16px 0 6px}input{width:100%;height:60px;border:2px solid var(--k);border-radius:16px;padding:4px 18px 0;background:#fff;font-size:23px;font-weight:600;user-select:text;-webkit-user-select:text}
+label{display:block;font-size:18px;font-weight:700;margin:16px 0 6px}textarea{width:100%;min-height:44vh;border:2px solid var(--k);border-radius:16px;padding:14px 16px;background:#fff;font-family:inherit;font-size:19px;font-weight:500;line-height:1.55;resize:vertical;user-select:text;-webkit-user-select:text}
+input{width:100%;height:60px;border:2px solid var(--k);border-radius:16px;padding:4px 18px 0;background:#fff;font-size:23px;font-weight:600;user-select:text;-webkit-user-select:text}
 .bars div{height:16px;background:#ede9dc;margin:5px 0 3px}.bars div i{display:block;height:16px}.bars p{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:600;margin-top:15px}.bars p b{font-size:20px}.bars small{font-size:16px;color:var(--dim)}
 .zoom{flex:1;min-height:0;margin:8px 0 14px;overflow:auto;background:var(--paper);touch-action:pan-x pan-y pinch-zoom}.zoom img{width:100%;display:block}.zoom.x2 img{width:210%}
 @media(max-height:640px){.hero{padding-bottom:18px}.h1{-webkit-line-clamp:2;margin-top:4px}.big{font-size:84px;margin-top:10px}.gate{height:150px!important}}
@@ -91,12 +92,13 @@ function api(who,path,method,b){const[p]=path.split("?"),q=p.split("/"),before=+
  if(a==="settings"){if(method==="PUT")Object.assign(S,b);return S}
  if(a==="preview"){const old={...S};Object.assign(S,b);const text=render([U1[0],M[1]],"update",Date.now());Object.assign(S,old);return{text}}
  if(a==="apk"){S.app_version++;return{ok:true}}
+ if(a==="brief"){if(method==="POST"){const t=(b.text||"").trim(),cut=t.split(/[।.\n]/).map(x=>x.trim()).filter(Boolean);S.brief={text:t,at:new Date().toISOString(),rules:t?{summary:"डेमो: असली सर्वर पर यहां AI आपके ब्रीफ का सार लिखेगा। अभी नमूने के लिए आपकी लाइनें ही दिखाई हैं।",take:cut.filter(x=>!/छोड़/.test(x)).slice(0,6),priority:[],ignore:cut.filter(x=>/छोड़/.test(x)).slice(0,4),keywords:["दिल्ली MCD","दिल्ली जल बोर्ड"]}:null}}return S.brief||{text:"",rules:null,at:null}}
  bad("डेमो में यह नहीं है")}
 
 window.demoWho="app";
 window.fetch=async(u,o={})=>{let ok=true,b;try{b=JSON.parse(JSON.stringify(api(window.demoWho,String(u).replace(/^\/api\//,""),o.method||"GET",typeof o.body==="string"?JSON.parse(o.body):null)))}catch(e){ok=false;b={detail:e.message}}return{ok,status:ok?200:422,json:async()=>b}};
 const R=window.Native;
-window.DemoNative=R?{version:()=>1,versionName:()=>R.versionName()+" (डेमो)",token:()=>"",setFirebase(){},bars:(c,d)=>R.bars(c,d),buzz:n=>R.buzz(n),clearAlert:i=>R.clearAlert(i),shareText:t=>R.shareText(t),shareImages(){setTimeout(()=>say("डेमो में कटिंग नहीं जातीं, सिर्फ समरी जाती है"),100)},openUrl:x=>R.openUrl(x),batterySettings:()=>R.batterySettings(),notificationSettings:()=>R.notificationSettings()}:null;
+window.DemoNative=R?{version:()=>1,versionName:()=>R.versionName()+" (डेमो)",token:()=>"",setFirebase(){},bars:(c,d)=>R.bars(c,d),buzz:n=>R.buzz(n),clearAlert:i=>R.clearAlert(i),shareText:t=>R.shareText(t),shareImages(){setTimeout(()=>window.say&&say("डेमो में कटिंग नहीं जातीं, सिर्फ समरी जाती है"),100)},listen:()=>R.listen(),openUrl:x=>R.openUrl(x),batterySettings:()=>R.batterySettings(),notificationSettings:()=>R.notificationSettings()}:null;
 })();
 </script>
 <script>
@@ -123,9 +125,9 @@ const kind = (r) => r.kind === "morning" ? "सुबह के अखबार"
 const size = (r) => `${r.count} ${r.count === 1 ? "खबर" : "खबरें"}` + (r.images ? `, ${r.images} कटिंग` : "");
 
 // ---------- server ----------
-async function api(path, body) {
+async function api(path, body, wait = 12000) {
   let r;
-  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000);
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), wait);
   try {
     r = await fetch("/api/" + path, { method: body ? "POST" : "GET", signal: stop.signal, headers: { "X-App": "1", ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   } catch { const e = Error("इंटरनेट नहीं चल रहा, दोबारा कोशिश करें"); e.offline = true; throw e; } finally { clearTimeout(t); }
@@ -166,6 +168,7 @@ function show(name, html, how = "fade") {
   root.innerHTML = `<div class="v ${how}">${html}</div>`;
 }
 let sayT;
+window.say = say;
 function say(t) { document.querySelector(".msg")?.remove(); root.insertAdjacentHTML("beforeend", `<div class="msg" role="status">${esc(t)}</div>`); clearTimeout(sayT); sayT = setTimeout(() => document.querySelector(".msg")?.remove(), 4500); }
 const on = (sel, f) => $$(sel).forEach((b) => b.addEventListener("click", f));
 const GATE = '<path d="M60 300V120h230v180h-62v-96a53 53 0 0 0-106 0v96z"/><path d="M48 104h254v18H48zM72 78h206v28H72zM104 54h142v26H104zM140 36h70v20h-70z"/>';
@@ -300,18 +303,50 @@ function zoom(i) {
 }
 function menu() {
   paint("#14120b", false);
-  show("menu", `<div class="k hero"><div class="top"><span>मेन्यू</span><button data-back style="color:var(--y);min-height:48px;padding:4px 8px 0">बंद करें</button></div><div class="huge" style="margin-top:10px">${esc(who.name)}</div><div class="soft">${who.role === "admin" ? "एडमिन" : "टीम"}${N ? `, ऐप वर्शन ${esc(N.versionName())}` : ""}</div></div><div class="scroll"><div class="list" style="display:grid;gap:12px"><button class="btn yy" data-t>टेस्ट अलर्ट भेजें</button>${N ? '<button class="btn" data-b style="background:#ede9dc">बैटरी सेटिंग</button><button class="btn" data-n style="background:#ede9dc">नोटिफिकेशन सेटिंग</button>' : ""}${who.panel && who.role === "admin" ? '<button class="btn" data-p style="background:#ede9dc">पूरा पैनल खोलें</button>' : ""}<p style="color:var(--dim)">अलर्ट देर से आए तो बैटरी सेटिंग में इस ऐप को "No restrictions" या "Unrestricted" पर रखें।</p><button class="btn k" data-sw>${who.role === "admin" ? "टीम की तरह देखें" : "एडमिन की तरह देखें"}</button><button class="btn" data-srv style="background:#ede9dc">सर्वर जोड़ें</button></div></div>`, "in");
+  show("menu", `<div class="k hero"><div class="top"><span>मेन्यू</span><button data-back style="color:var(--y);min-height:48px;padding:4px 8px 0">बंद करें</button></div><div class="huge" style="margin-top:10px">${esc(who.name)}</div><div class="soft">${who.role === "admin" ? "एडमिन" : "टीम"}${N ? `, ऐप वर्शन ${esc(N.versionName())}` : ""}</div></div><div class="scroll"><div class="list" style="display:grid;gap:12px"><button class="btn yy" data-t>टेस्ट अलर्ट भेजें</button>${N ? '<button class="btn" data-b style="background:#ede9dc">बैटरी सेटिंग</button><button class="btn" data-n style="background:#ede9dc">नोटिफिकेशन सेटिंग</button>' : ""}${who.role === "admin" ? '<button class="btn k" data-brief>खबरों का ब्रीफ</button>' : ""}${who.panel && who.role === "admin" ? '<button class="btn" data-p style="background:#ede9dc">पूरा पैनल खोलें</button>' : ""}<p style="color:var(--dim)">अलर्ट देर से आए तो बैटरी सेटिंग में इस ऐप को "No restrictions" या "Unrestricted" पर रखें।</p><button class="btn k" data-sw>${who.role === "admin" ? "टीम की तरह देखें" : "एडमिन की तरह देखें"}</button><button class="btn" data-srv style="background:#ede9dc">सर्वर जोड़ें</button></div></div>`, "in");
+  on("[data-brief]", brief);
   on("[data-back]", () => goHome()); on("[data-b]", () => N.batterySettings()); on("[data-n]", () => N.notificationSettings()); on("[data-p]", () => { if (N) N.openUrl(location.origin + who.panel); else location.href = who.panel; });
   on("[data-t]", () => { const r = pending()[0] || home.reports[0]; window.Native?.demoAlert?.(r.id, r.first, `${kind(r)}: ${size(r)}`); say("5 सेकंड में अलर्ट आएगा। चाहें तो फोन लॉक करके देखें।"); });
   on("[data-sw]", () => { window.demoWho = who.role === "admin" ? "app" : "boss"; forget(); start(); });
   on("[data-srv]", () => window.Native?.changeServer?.());
 }
 
+// ---------- the admin's brief: what to pick up and what to leave ----------
+function rulesHtml(r) {
+  if (!r) return "";
+  const L = (t, a, c) => a?.length ? `<h3 style="font-size:20px;font-weight:800;margin-top:18px;color:${c}">${t}</h3>` + a.map((x) => `<p style="font-size:17px;padding:7px 0;border-bottom:1px solid #ddd6c2">${esc(x)}</p>`).join("") : "";
+  return `<div style="margin-top:22px;background:var(--paper);padding:18px;border-radius:16px"><b style="font-size:22px;font-weight:800">टूल ने यह समझा</b><p style="margin-top:6px;font-size:17px;line-height:1.5">${esc(r.summary)}</p>${L("ये खबरें उठाएगा", r.take, "#0b6b3b")}${L("इन पर खास नज़र", r.priority, "#7a5a00")}${L("ये छोड़ देगा", r.ignore, "#b22d17")}${r.keywords?.length ? `<h3 style="font-size:20px;font-weight:800;margin-top:18px">Google के लिए सुझाए कीवर्ड</h3><p style="font-size:17px;margin-top:4px">${r.keywords.map(esc).join(", ")}</p><button class="btn k" data-kw style="margin-top:12px">ये कीवर्ड भी जोड़ दें</button>` : ""}<p style="margin-top:14px;font-size:15px;color:var(--dim)">कुछ गलत समझा हो तो ब्रीफ में साफ लिखकर दोबारा सेव करें।</p></div>`;
+}
+async function brief() {
+  paint("#ffc800", true);
+  show("brief", `<div class="bar"><div><button class="ic" data-back aria-label="वापस"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span style="padding-top:4px">खबरों का ब्रीफ</span></div></div>
+  <div class="scroll"><div class="list"><p style="font-size:17px;line-height:1.5">बोलकर या लिखकर पूरा बताइए: कौन सी खबरें उठानी हैं, किन नेताओं, इलाकों और मुद्दों पर खास नज़र रखनी है, और कौन सी खबरें छोड़नी हैं। जितना लंबा चाहें, कोई लिमिट नहीं। कहीं और बोलकर बना ट्रांसक्रिप्ट भी यहां पेस्ट कर सकते हैं।</p>
+  <label for="bt">ब्रीफ</label><textarea id="bt" placeholder="जैसे: MCD, जल बोर्ड, प्रदूषण और यमुना की हर खबर उठाओ। भाजपा और आप के बड़े नेताओं के बयान उठाओ। क्रिकेट, फिल्म और दूसरे राज्यों की खबरें छोड़ दो..."></textarea><p id="bn" style="font-size:15px;color:var(--dim);margin-top:4px"></p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><button class="btn yy" data-mic>बोलकर लिखें</button><button class="btn k" data-save>सेव करें</button></div><div id="und"></div></div></div>`, "in");
+  const t = $("#bt"), count = () => { $("#bn").textContent = t.value.trim() ? `${t.value.trim().split(/\s+/).length} शब्द` : ""; store.set("brief_draft", t.value); };
+  on("[data-back]", menu);
+  t.oninput = count;
+  let saved = null;
+  try { saved = await api("admin/brief"); } catch (e) { say(e.message); }
+  const draft = store.get("brief_draft");
+  t.value = draft && draft !== saved?.text ? draft : saved?.text || ""; count();
+  if (draft && saved && draft !== saved.text) say("जो ब्रीफ सेव नहीं हुआ था, वह वापस लगा दिया है");
+  const kw = (r) => on("[data-kw]", async (e) => { e.currentTarget.disabled = true; try { const x = await api("admin/sources", { kind: "google", values: r.keywords }); say(`${x.added} नए कीवर्ड जुड़े`); } catch (x) { say(x.message); e.currentTarget.disabled = false; } });
+  if (saved?.rules) { $("#und").innerHTML = rulesHtml(saved.rules); kw(saved.rules); }
+  window.onSpeech = (s) => { if (!s) return; const a = t.selectionStart ?? t.value.length; const gap = a && !/\s$/.test(t.value.slice(0, a)) ? " " : ""; t.value = t.value.slice(0, a) + gap + s + " " + t.value.slice(a); t.selectionStart = t.selectionEnd = a + gap.length + s.length + 1; count(); };
+  on("[data-mic]", () => { if (N?.listen) N.listen(); else say("कीबोर्ड पर माइक का बटन दबाकर बोलें"); });
+  on("[data-save]", async (e) => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = "समझ रहा है...";
+    try { const r = await api("admin/brief", { text: t.value }, 180000); store.set("brief_draft", null); buzz(40); $("#und").innerHTML = rulesHtml(r.rules); if (r.rules) { kw(r.rules); $("#und").scrollIntoView({ behavior: "smooth" }); } say(r.text ? "ब्रीफ सेव हो गया। अगले स्कैन से इसी हिसाब से खबरें छंटेंगी।" : "ब्रीफ हटा दिया"); }
+    catch (x) { say(x.message); } finally { b.disabled = false; b.textContent = "सेव करें"; }
+  });
+}
+
 // ---------- called by the Android side ----------
 window.onToken = (t) => { if (who && t) api("device", { token: t }).catch(() => {}); };
 window.openReport = (id) => { if (!who) { waiting = id; return; } load().then(() => report(id)); };
 window.appResumed = () => { flush().then(load); if (cur) drains(); };
-window.goBack = () => { if (view === "clip") { report(cur.id, "fade"); return true; } if (view === "ask") { report(cur.id, "back"); return true; } if (["report", "menu", "sent"].includes(view)) { goHome(); return true; } return false; };
+window.goBack = () => { if (view === "brief") { menu(); return true; } if (view === "clip") { report(cur.id, "fade"); return true; } if (view === "ask") { report(cur.id, "back"); return true; } if (["report", "menu", "sent"].includes(view)) { goHome(); return true; } return false; };
 
 function update() {
   if (!N || !who || !(who.app_version > N.version())) return;

@@ -12,6 +12,8 @@
     <string name="server_title">सर्वर का पता</string>
     <string name="server_help">यह पता आपकी टेक टीम देगी। सर्वर अभी नहीं बना है तो डेमो देखें।</string>
     <string name="see_demo">डेमो देखें</string>
+    <string name="speak_now">बोलिए, रुकते ही लिख दिया जाएगा</string>
+    <string name="no_speech">इस फोन में बोलकर लिखने की सुविधा नहीं मिली। कीबोर्ड का माइक इस्तेमाल करें।</string>
     <string name="save">सेव करें</string>
     <string name="bad_server">पता https:// से शुरू होना चाहिए</string>
     <string name="no_whatsapp">इस फोन में WhatsApp नहीं मिला</string>

@@ -163,6 +163,7 @@ DEFAULTS = {
     "fmt_header_morning": "*सुबह के अखबार: दिल्ली*\n{date}\n",
     "fmt_story": "*{n}. {headline}*\n{summary}\nस्रोत: {source}\n{link}\n",
     "fmt_footer": "",
+    "brief": "", "brief_rules": None, "brief_at": None,
     "app_version": 0, "app_version_name": "",
     "scan_request": None, "heartbeat": None, "last_scan": None, "last_scan_note": "",
 }

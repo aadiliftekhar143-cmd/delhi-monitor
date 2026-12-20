@@ -230,7 +230,7 @@ def test_scan_to_report(db, team, monkeypatch):
     s.active = False
     db.commit()
 
-    def fake(db_, model, system, content, schema, max_tokens=0):
+    def fake(db_, model, system, content, schema, max_tokens=0, prefix=()):
         data = json.loads(content)
         if model == config.FILTER_MODEL:
             ids = [i["id"] for i in data["आइटम"]]
@@ -414,7 +414,9 @@ def local_site():
 def test_claude_request(db, local_site, monkeypatch):
     url, seen = local_site
     monkeypatch.setenv("ANTHROPIC_BASE_URL", url)
+    set_setting(db, "brief", "सिर्फ MCD")
     got = ai.read_page(db, Image.new("RGB", (2520, 4200), "white"), "अखबार", 1)
+    assert seen[0]["system"][0]["text"].endswith("सिर्फ MCD") and seen[0]["system"][0]["cache_control"]["type"] == "ephemeral"
     assert seen[0]["output_config"]["format"]["type"] == "json_schema" and seen[0]["model"] == config.WRITER_MODEL
     assert got[0]["score"] == 10 and got[0]["box"][0] > 0.04
     assert abs(used_today(db, "ai", "usd") - 0.003) < 1e-9
@@ -500,3 +502,28 @@ def test_app_files():
     c = web()
     assert c.get("/sw.js").status_code == 200 and c.get("/font-hi.woff2").content[:4] == b"wOF2"
     assert c.get("/font-xx.woff2").status_code == 422
+
+
+def test_brief(db, team, monkeypatch):
+    c, staff = web("9000000000", "lambapassword"), web("9000000001", "111111")
+    assert staff.post("/api/admin/brief", json={"text": "x"}).status_code == 403
+    rules = {"summary": "s", "take": ["MCD"], "priority": ["DY"], "ignore": ["क्रिकेट"], "keywords": ["दिल्ली MCD"]}
+    monkeypatch.setattr(ai, "understand_brief", lambda d_, t: rules)
+    long = "MCD की हर खबर उठाओ। " * 20000  # well past any old limit
+    r = c.post("/api/admin/brief", json={"text": long}).json()
+    assert r["rules"] == rules and len(r["text"]) > 300000 and "brief" not in c.get("/api/admin/settings").json()
+    seen = {}
+
+    def fake(d_, model, system, content, schema, max_tokens=0, prefix=()):
+        seen["prefix"], seen["system"] = prefix, system
+        return {"results": []}
+    monkeypatch.setattr(ai, "call", fake)
+    ai.sort_items(db, [{"id": 1, "source": "", "title": "t", "text": ""}], [])
+    assert "MCD की हर खबर" in seen["prefix"][0]["text"] and seen["prefix"][0]["cache_control"]
+    assert "छोड़ो: क्रिकेट" in seen["prefix"][0]["text"] and "ब्रीफ" in seen["system"]
+    monkeypatch.setattr(ai, "understand_brief", lambda d_, t: (_ for _ in ()).throw(ai.AIError("बंद")))
+    assert "सेव हो गया" in c.post("/api/admin/brief", json={"text": "नया"}).json()["detail"]
+    assert c.get("/api/admin/brief").json()["text"] == "नया"
+    c.post("/api/admin/brief", json={"text": ""})
+    ai.sort_items(db, [{"id": 1, "source": "", "title": "t", "text": ""}], [])
+    assert seen["prefix"] == [] and "हमारे काम की खबर" in seen["system"]

@@ -19,6 +19,7 @@ import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
+import android.speech.RecognizerIntent;
 import android.text.InputType;
 import android.view.View;
 import android.webkit.CookieManager;
@@ -52,6 +53,7 @@ public class MainActivity extends Activity {
     private String server;
     private boolean loaded;
     private boolean demo;
+    private static final int SPEECH = 7;
     private static final String DEMO = "file:///android_asset/demo/index.html";
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -104,6 +106,14 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("!!(window.goBack&&goBack())", r -> {
             if (!"true".equals(r)) moveTaskToBack(true);
         });
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != SPEECH || result != RESULT_OK || data == null) return;
+        ArrayList<String> said = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (said != null && !said.isEmpty()) js("window.onSpeech&&onSpeech(" + JSONObject.quote(said.get(0)) + ")");
     }
 
     @Override
@@ -267,6 +277,22 @@ public class MainActivity extends Activity {
             Context c = getApplicationContext();
             new Handler(Looper.getMainLooper()).postDelayed(() -> PushService.show(c, id, id, title, body,
                     System.currentTimeMillis() + 5 * 60_000L, false), 5000);
+        }
+
+        /** Speech to text by the phone's own voice typing, Hindi first. The text comes back to the page. */
+        @JavascriptInterface
+        public void listen() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                        .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.speak_now));
+                try {
+                    startActivityForResult(i, SPEECH);
+                } catch (ActivityNotFoundException e) {
+                    toast(R.string.no_speech);
+                }
+            });
         }
 
         @JavascriptInterface

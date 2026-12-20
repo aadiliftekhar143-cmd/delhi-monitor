@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
-from . import alerts, auth, config, pipeline, push
+from . import ai, alerts, auth, config, pipeline, push
 from .db import (DEFAULTS, Action, Device, EpaperIssue, Item, Login, Report, Session, Source, Usage, User,
                  get_setting, init_db, ist_day_start, set_setting, to_ist, utcnow)
 from .sources import KINDS, epaper
@@ -588,7 +588,39 @@ def check_setting(db, k, v):
 
 @app.get("/api/admin/settings")
 def settings(_=Depends(admin), db=Depends(get_db)):
-    return {k: get_setting(db, k) for k in DEFAULTS if k not in ("scan_request", "heartbeat", "last_scan", "last_scan_note")}
+    return {k: get_setting(db, k) for k in DEFAULTS if k not in (
+        "scan_request", "heartbeat", "last_scan", "last_scan_note", "brief", "brief_rules", "brief_at")}
+
+
+class BriefIn(BaseModel):
+    text: str = Field(max_length=500_000)
+
+
+def brief_json(db):
+    return {"text": get_setting(db, "brief"), "rules": get_setting(db, "brief_rules"), "at": get_setting(db, "brief_at")}
+
+
+@app.get("/api/admin/brief")
+def get_brief(_=Depends(admin), db=Depends(get_db)):
+    return brief_json(db)
+
+
+@app.post("/api/admin/brief")
+def save_brief(body: BriefIn, _=Depends(admin), db=Depends(get_db)):
+    """Saved first, understood second: if the AI is down the brief is still used when sorting."""
+    text = body.text.strip()
+    for k, v in (("brief", text), ("brief_rules", None), ("brief_at", utcnow().isoformat() + "Z")):
+        set_setting(db, k, v)
+    db.commit()
+    if text:
+        try:
+            set_setting(db, "brief_rules", ai.understand_brief(db, text))
+        except ai.AIError as e:
+            db.commit()
+            raise HTTPException(503, f"ब्रीफ सेव हो गया, पर AI उसे समझा नहीं पाया ({e})। खबरें छांटते समय "
+                                     "पूरा ब्रीफ फिर भी पढ़ा जाएगा। बाद में दोबारा सेव करें।") from e
+        db.commit()
+    return brief_json(db)
 
 
 @app.put("/api/admin/settings")
