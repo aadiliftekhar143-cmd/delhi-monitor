@@ -18,7 +18,7 @@ docker compose exec web python -m app.cli create-admin
 docker compose exec web python -m app.cli load-sources starter_sources.csv
 ```
 
-सर्वर: Ubuntu, 4 GB RAM, Docker। डोमेन का A रिकॉर्ड पहले सर्वर के IP पर लगा दें, HTTPS अपने आप बन जाएगा। पोर्ट 80 और 443 खुले रखें।
+सर्वर: Ubuntu, 4 GB RAM, Docker। डोमेन खरीदने की ज़रूरत नहीं: `.env` में `DOMAIN` = सर्वर का IP डैश के साथ + `.sslip.io` (जैसे `139-59-12-34.sslip.io`)। HTTPS अपने आप बन जाएगा। पोर्ट 80 और 443 खुले रखें।
 
 पैनल: `https://DOMAIN/PANEL_PATH`। "अभी स्कैन करें" दबाएं, 1 मिनट में नमूना रिपोर्ट आ जाएगी। ऐप की स्क्रीन ब्राउज़र में `https://DOMAIN/app` पर भी खुलती है।
 
