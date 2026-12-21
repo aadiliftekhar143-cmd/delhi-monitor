@@ -317,6 +317,7 @@ def overview(_=Depends(admin), db=Depends(get_db)):
         "worker": bool(beat and now - datetime.fromisoformat(beat) < timedelta(minutes=2)), "demo": config.DEMO,
         "last_scan": (get_setting(db, "last_scan") or "") + "Z" if get_setting(db, "last_scan") else None,
         "last_note": get_setting(db, "last_scan_note"),
+        "repeats_today": db.scalar(select(func.count()).select_from(Item).where(Item.fetched >= day, Item.status == "repeat")),
         "items_today": db.scalar(select(func.count()).select_from(Item).where(Item.fetched >= day, Item.title + Item.text != "")),
         "reports_today": dict(db.execute(select(Report.status, func.count()).where(Report.created >= day)
                                          .group_by(Report.status)).all()),
@@ -561,7 +562,7 @@ def edit_user(uid: int, body: UserIn, who=Depends(admin), db=Depends(get_db)):
 CLOCKS = {"scan_start", "scan_end", "epaper_start", "epaper_deadline", "epaper_stop"}
 RANGES = {"scan_every_min": (15, 240), "facebook_every_min": (15, 1440), "owner_delay_min": (1, 120),
           "lock_min": (1, 15), "missed_after_min": (15, 720), "min_score": (0, 10), "max_stories": (1, 20),
-          "max_clippings": (1, 100), "cap_x_posts_day": (0, 100000), "cap_facebook_posts_day": (0, 100000),
+          "max_clippings": (1, 100), "repeat_window_hours": (6, 168), "cap_x_posts_day": (0, 100000), "cap_facebook_posts_day": (0, 100000),
           "cap_google_day": (0, 50000), "cap_ai_usd_day": (0, 500), "app_version": (0, 10**6)}
 TEXTS = {"focus", "style", "fmt_header", "fmt_header_morning", "fmt_story", "fmt_footer", "app_version_name"}
 HHMM = re.compile(r"([01]\d|2[0-3]):[0-5]\d")

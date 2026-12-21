@@ -10,8 +10,8 @@ from datetime import datetime, timedelta
 from PIL import Image
 from sqlalchemy import delete, select
 
-from . import ai, alerts, config
-from .db import (EpaperIssue, Item, Report, Session, Source, get_setting, to_ist, utcnow)
+from . import ai, alerts, config, dedupe
+from .db import (EpaperIssue, Item, Report, Session, Source, Story, get_setting, to_ist, utcnow)
 from .sources import ADAPTERS, demo, epaper
 
 log = logging.getLogger("pipeline")
@@ -59,28 +59,35 @@ def save(db, raws):
     return n
 
 
-def recent_headlines(db, now, hours=36):
-    rows = db.scalars(select(Report.stories).where(Report.created >= now - timedelta(hours=hours))
-                      .order_by(Report.id.desc()).limit(80))
-    return [s["headline"] for stories in rows for s in stories][:150]
-
-
 def sort_new(db, now):
     db.query(Item).filter(Item.status == "new", Item.fetched < now - timedelta(hours=12)).update({"status": "rejected"})
     items = db.scalars(select(Item).where(Item.status == "new").order_by(Item.id)).all()
+    fresh, stories = dedupe.screen(db, items, now)  # free word check first: copies cost no AI
+    db.commit()
     if config.DEMO:
-        for i in items:
+        for i in fresh:
             i.status, i.score = "selected", 7
         return
-    heads, floor = recent_headlines(db, now), get_setting(db, "min_score")
-    for start in range(0, len(items), 40):
-        part = items[start:start + 40]
+    by_id, floor = {s.id: s for s in stories}, get_setting(db, "min_score")
+    known = [{"id": s.id, "headline": s.headline} for s in stories]
+    for start in range(0, len(fresh), 40):
+        part = fresh[start:start + 40]
         got = ai.sort_items(db, [{"id": i.id, "source": i.author, "title": i.title, "text": i.text[:700]}
-                                 for i in part], heads)
+                                 for i in part], known)
         for i in part:
-            if i.id in got:
-                keep, i.score, repeat = got[i.id]
-                i.status = "repeat" if keep and repeat else "selected" if keep and i.score >= floor else "rejected"
+            if i.id not in got:
+                continue
+            keep, i.score, same, new_fact = got[i.id]
+            story = by_id.get(same)
+            if keep and story and not new_fact:
+                i.status, i.story_id = "repeat", story.id
+                story.repeats += 1
+                story.last_seen = now
+                dedupe.remember(story, f"{i.title} {i.text}")  # this wording is caught for free next time
+            elif keep and i.score >= floor:
+                i.status, i.story_id = "selected", story.id if story else None
+            else:
+                i.status = "rejected"
         db.commit()
 
 
@@ -131,15 +138,21 @@ def make_report(db, now, kind="update"):
     if config.DEMO:
         written = [{"headline": (i.title or i.text)[:70], "summary": i.text, "item_ids": [i.id]} for i in items]
     else:
+        olds = {s.id: s.headline for s in db.scalars(select(Story).where(Story.id.in_({i.story_id for i in items if i.story_id})))}
         written = ai.write_stories(db, [{"id": i.id, "source": i.author, "type": i.kind, "title": i.title,
-                                         "text": i.text[:1500], "score": i.score} for i in items], top)
+                                         "text": i.text[:1500], "score": i.score,
+                                         **({"update_of": olds[i.story_id]} if i.story_id in olds else {})}
+                                        for i in items], top)
     stories, used = [], set()
     for w in written[:top]:
         mine = [by_id[x] for x in dict.fromkeys(w["item_ids"]) if x in by_id and x not in used]
         if not mine:
             continue
         used.update(i.id for i in mine)
-        stories.append({"headline": plain(w["headline"]), "summary": plain(w["summary"]),
+        head = plain(w["headline"])
+        if any(i.story_id for i in mine) and not head.startswith("अपडेट"):
+            head = "अपडेट: " + head
+        stories.append({"headline": head, "summary": plain(w["summary"]),
                         "source": source_line(mine), "link": next((i.url for i in mine if i.url), ""),
                         "links": [{"name": i.author, "url": i.url} for i in mine if i.url],
                         "images": [i.image for i in mine if i.image], "item_ids": [i.id for i in mine]})
@@ -161,6 +174,15 @@ def make_report(db, now, kind="update"):
     for i in items:
         if i.id in used:
             i.report_id = rep.id
+    for s in stories:  # remember what went out, so the posts that follow are held back
+        mine = [i for i in items if i.id in s["item_ids"]]
+        old = db.get(Story, next((i.story_id for i in mine if i.story_id), 0) or 0)
+        st = old or Story(headline=s["headline"], sigs=[], report_id=rep.id, created=now)
+        if old:
+            old.updates += 1
+        st.last_seen = now
+        dedupe.remember(st, f"{s['headline']} {s['summary']}", *(f"{i.title} {i.text}" for i in mine))
+        db.add(st)
     db.commit()
     return rep
 
@@ -307,6 +329,7 @@ def cleanup(now=None):
     now = now or utcnow()
     with Session() as db:
         db.execute(delete(Item).where(Item.fetched < now - timedelta(days=90)))
+        db.execute(delete(Story).where(Story.last_seen < now - timedelta(days=30)))
         db.commit()
     old = (now - timedelta(days=45)).timestamp()
     for f in config.MEDIA_DIR.glob("*.jpg"):

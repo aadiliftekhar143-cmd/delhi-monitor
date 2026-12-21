@@ -6,10 +6,10 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from app import ai, alerts, config, main, pipeline, worker
-from app.db import Action, EpaperIssue, Item, Report, Source, get_setting, set_setting, used_today, utcnow
+from app import ai, alerts, config, dedupe, main, pipeline, worker
+from app.db import Action, EpaperIssue, Item, Report, Source, Story, get_setting, set_setting, used_today, utcnow
 from app.sources import epaper, facebook, google, x, youtube
 
 NOW = datetime(2026, 12, 21, 5, 0)  # 10:30 IST
@@ -228,14 +228,18 @@ def test_scan_to_report(db, team, monkeypatch):
     for i, t in enumerate(["MCD हंगामा", "वही खबर", "क्रिकेट", "पुरानी"]):
         db.add(Item(kind="google", ext_id=str(i), title=t, author=f"S{i}", url=f"https://n.in/{i}", source_id=s.id))
     s.active = False
+    db.add(Story(headline="पहले जा चुकी", sigs=[], last_seen=NOW))
     db.commit()
 
     def fake(db_, model, system, content, schema, max_tokens=0, prefix=()):
         data = json.loads(content)
         if model == config.FILTER_MODEL:
             ids = [i["id"] for i in data["आइटम"]]
-            return {"results": [{"id": ids[0], "relevant": True, "score": 8, "repeat": False}, {"id": ids[1], "relevant": True, "score": 7, "repeat": False},
-                                {"id": ids[2], "relevant": False, "score": 0, "repeat": False}, {"id": ids[3], "relevant": True, "score": 9, "repeat": True}]}
+            old = data["पहले भेजी जा चुकी"][0]["id"]
+            return {"results": [{"id": ids[0], "relevant": True, "score": 8, "same_story": 0, "new_fact": False},
+                                {"id": ids[1], "relevant": True, "score": 7, "same_story": 0, "new_fact": False},
+                                {"id": ids[2], "relevant": False, "score": 0, "same_story": 0, "new_fact": False},
+                                {"id": ids[3], "relevant": True, "score": 9, "same_story": old, "new_fact": False}]}
         return {"stories": [{"headline": "*बड़ी* खबर", "summary": "सार", "item_ids": [i["id"] for i in data] + [999]},
                             {"headline": "मनगढ़ंत", "summary": "x", "item_ids": [12345]}]}
     monkeypatch.setattr(ai, "call", fake)
@@ -546,3 +550,57 @@ def test_morning_all_clippings_by_paper(db, team, monkeypatch):
     assert [c["paper"] for c in out] == ["Hindustan"] * 8 + ["Bhaskar"] * 3
     assert [c["source"] for c in out[:2]] == ["Hindustan, पेज 1", "Hindustan, पेज 2"]
     assert all(i.status == "reported" for i in db.scalars(select(Item)))
+
+
+# ---------- repeat filter ----------
+
+def test_one_accident_many_posts(db, team, monkeypatch):
+    first = "मुंडका में फैक्ट्री में आग, 5 लोगों की मौत, दमकल की 20 गाड़ियां मौके पर पहुंचीं"
+    ai_calls = []
+
+    def fake(db_, model, system, content, schema, max_tokens=0, prefix=()):
+        data = json.loads(content)
+        ai_calls.append(model)
+        if model == config.FILTER_MODEL:
+            known = {k["headline"]: k["id"] for k in data["पहले भेजी जा चुकी"]}
+            out = []
+            for it in data["आइटम"]:
+                old = next(iter(known.values()), 0) if "मुंडका" in it["text"] else 0
+                out.append({"id": it["id"], "relevant": True, "score": 8, "same_story": old, "new_fact": "गिरफ्तार" in it["text"]})
+            return {"results": out}
+        return {"stories": [{"headline": "मुंडका फैक्ट्री में आग", "summary": d["text"][:60], "item_ids": [d["id"]]} for d in data]}
+    monkeypatch.setattr(ai, "call", fake)
+    add = lambda n, t: db.add(Item(kind="x", ext_id=n, title="", text=t, author="@a", url="https://x.com/" + n))
+    add("1", first)
+    add("2", "RT " + first + " https://t.co/abc")      # copy in the same scan
+    db.commit()
+    pipeline.scan(NOW)
+    assert db.scalar(select(func.count()).select_from(Report)) == 1
+    assert [i.status for i in db.scalars(select(Item).order_by(Item.id))] == ["reported", "repeat"]
+    # an hour later: a flood of posts about the same fire
+    n = len(ai_calls)
+    for k in range(10):
+        add(f"r{k}", f"@user{k} " + first + " बहुत दुखद")
+    add("p", "मुंडका आग पर विपक्ष ने दुख जताया, सरकार से जवाब मांगा")   # different words, same story
+    db.commit()
+    assert "कुछ नया नहीं" in pipeline.scan(NOW + timedelta(hours=1))
+    assert ai_calls[n:] == [config.FILTER_MODEL]   # the 10 copies never reached the AI
+    st = db.scalar(select(Story).where(Story.headline.like("मुंडका%")))
+    db.refresh(st)
+    assert st.repeats == 11
+    # a real new fact goes out once, as an update
+    add("u", "मुंडका आग: फैक्ट्री मालिक गिरफ्तार, पुलिस ने FIR दर्ज की")
+    db.commit()
+    pipeline.scan(NOW + timedelta(hours=2))
+    last = db.scalar(select(Report).order_by(Report.id.desc()))
+    assert last.stories[0]["headline"].startswith("अपडेट:")
+    # after the window it may go out again as new
+    set_setting(db, "repeat_window_hours", 6)
+    db.commit()
+    assert dedupe.active(db, NOW + timedelta(hours=10)) == []
+
+
+def test_words():
+    a = dedupe.words("RT @x: दिल्ली में MCD की बैठक में सफाई बजट पर हंगामा https://t.co/z")
+    assert "rt" not in a and "दिल्ली" not in a and "सफाई" in a and "हंगामा" in a and not any("t.co" in w for w in a)
+    assert dedupe.overlap({"a", "b"}, {"a", "b"}) == 0  # too short to judge
