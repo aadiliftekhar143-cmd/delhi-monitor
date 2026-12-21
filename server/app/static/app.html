@@ -29,6 +29,7 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 .row{display:flex;gap:14px;width:100%;text-align:left;padding:11px 0;border-bottom:1px solid var(--line);font-size:17px;font-weight:600;line-height:1.35}.row i{width:50px;flex:none;font-style:normal;font-size:15px;color:var(--dim);padding-top:2px}.row span{flex:1;min-width:0;overflow-wrap:anywhere}.row em{display:block;font-style:normal;font-weight:500;font-size:15px;color:#0b6b3b}.row em.bad{color:#b22d17}.row em.wait{color:#7a5a00}
 .bar{position:relative;flex:none;height:68px;overflow:hidden;background:var(--y2)}.bar>div:last-child{position:relative;height:100%;display:flex;align-items:center;gap:6px;padding:0 var(--pad) 0 8px;font-size:19px;font-weight:700}.bar b{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;padding-top:5px}.bar span{flex:1}
 .ic{width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex:none}
+.pp{padding:18px var(--pad) 0;font-size:19px;font-weight:800}.pp small{font-size:15px;font-weight:500;color:var(--dim);margin-left:6px}.pp+.clips{padding-top:8px}
 .clips{display:flex;gap:12px;overflow-x:auto;padding:18px var(--pad) 0;scrollbar-width:none}.clips button{flex:none;width:138px;height:186px;border:1px solid #d8d2bf;background:var(--paper);overflow:hidden;transition:transform .12s}.clips img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .story{padding:18px 0 16px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.story h3{font-size:23px;font-weight:800;line-height:1.3}.story p{margin-top:5px;font-size:18px;line-height:1.5;user-select:text;-webkit-user-select:text}.story small{display:block;margin-top:5px;font-size:15px;color:var(--dim)}.story a{color:#14509e}
 .foot{flex:none;padding:14px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
@@ -64,6 +65,9 @@ const dayWord = (z) => dayOf(z) === dayOf(now()) ? "आज" : dayOf(z) === dayOf
 const span = (s) => s < 60 ? `${s} सेकंड` : s < 3600 ? `${Math.floor(s / 60)} मिनट` + (s % 60 && s < 600 ? ` ${s % 60} सेकंड` : "") : `${Math.floor(s / 3600)} घंटे`;
 const about = (s) => s < 60 ? `${s} सेकंड` : `${Math.round(s / 60)} मिनट`;
 const initial = (n) => (Intl.Segmenter ? [...new Intl.Segmenter("hi").segment(n)][0]?.segment : [...n][0]) || "अ";
+const paperOf = (c) => c.paper || (c.source || "").split(/, ?पेज/)[0] || "अखबार";
+// Clippings grouped by newspaper, in page order: [[paper, [{c, i}]]], i = place in r.clips
+const papers = (r) => { const m = new Map(); (r.clips || []).forEach((c, i) => { const p = paperOf(c); if (!m.has(p)) m.set(p, []); m.get(p).push({ c, i }); }); return [...m]; };
 const kind = (r) => r.kind === "morning" ? "सुबह के अखबार" : "नई खबरें";
 const size = (r) => `${r.count} ${r.count === 1 ? "खबर" : "खबरें"}` + (r.images ? `, ${r.images} कटिंग` : "");
 
@@ -190,7 +194,7 @@ async function report(id, how = "in") {
   cur = r; N?.clearAlert?.(id); paint(r.status === "pending" ? "#ffc800" : "#ffffff", true);
   const wait = r.status === "pending";
   show("report", `<div class="bar" ${wait ? "" : 'style="background:#fff;border-bottom:1px solid var(--line)"'}>${wait ? '<div class="drain" data-drain="x"></div>' : ""}<div><button class="ic" data-back aria-label="वापस"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span style="padding-top:4px">${kind(r)}</span><b data-clock="small"></b></div></div>
-  <div class="scroll">${r.clips?.length ? `<div class="clips">${r.clips.map((c, i) => `<button class="press" data-c="${i}" aria-label="कटिंग ${i + 1} बड़ी करें"><img src="${esc(c.url)}" alt="" decoding="async"></button>`).join("")}</div>` : ""}<div style="padding:4px var(--pad) 20px">${r.stories.map((s) => `<div class="story"><h3>${esc(s.headline)}</h3><p>${esc(s.summary)}</p><small>${esc(s.source)}${s.link ? `. <a href="${esc(s.link)}">लिंक खोलें</a>` : ""}</small></div>`).join("")}</div></div><div class="foot"></div>`, how);
+  <div class="scroll">${papers(r).map(([p, list]) => `<div class="pp">${esc(p)}<small>${list.length} कटिंग</small></div><div class="clips">${list.map(({ c, i }) => `<button class="press" data-c="${i}" aria-label="${esc(p)}, कटिंग ${i + 1} बड़ी करें"><img src="${esc(c.url)}" alt="" decoding="async"></button>`).join("")}</div>`).join("")}<div style="padding:4px var(--pad) 20px">${r.stories.map((s) => `<div class="story"><h3>${esc(s.headline)}</h3><p>${esc(s.summary)}</p><small>${esc(s.source)}${s.link ? `. <a href="${esc(s.link)}">लिंक खोलें</a>` : ""}</small></div>`).join("")}</div></div><div class="foot"></div>`, how);
   on("[data-back]", () => goHome()); on("[data-c]", (e) => zoom(+e.currentTarget.dataset.c));
   foot(); drains();
 }
@@ -225,8 +229,14 @@ async function shareNow() {
 function ask(r = cur) {
   cur = r; paint("#ffc800", true); const s = shared[r.id] || {};
   show("ask", `<div class="yy" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;min-height:0"><div style="padding:30px 26px;overflow:hidden"><div style="font-size:18px;font-weight:600">WhatsApp से वापस आए?</div><div style="margin-top:2px;padding-top:8px;font-size:clamp(30px,9.6vw,42px);font-weight:800;line-height:1.26;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(r.first)}</div></div>
-  <div class="sheet"><h2>ग्रुप में पहुंच गई?</h2><div class="ln"><span>समरी</span><u>शेयर की</u></div>${r.images ? `<div class="ln"><span>${r.images} कटिंग</span>${s.clips ? "<u>शेयर कीं</u>" : '<button class="pill k press" data-cl>अब ये भेजें</button>'}</div>` : ""}<button class="btn gg" data-ok style="min-height:70px;font-size:22px;margin-top:20px">हां, ग्रुप में भेज दी</button><button class="btn q" data-again>नहीं गई, दोबारा भेजूं</button></div></div>`);
-  on("[data-cl]", () => { if (!N) return say("कटिंग सीधे भेजने के लिए Android ऐप चाहिए"); buzz(20); api(`reports/${r.id}/share`, {}).catch(() => {}); N.shareImages(JSON.stringify(r.clips.map((c) => c.url))); shared[r.id].clips = true; ask(r); $(".sheet").style.animation = "none"; });
+  <div class="sheet"><h2>ग्रुप में पहुंच गई?</h2><div class="ln"><span>समरी</span><u>शेयर की</u></div>${papers(r).map(([p, list], k) => `<div class="ln"><span>${esc(p)}: ${list.length} कटिंग</span>${s.clips?.[p] ? "<u>शेयर कीं</u>" : `<button class="pill k press" data-cl="${k}">सब भेजें</button>`}</div>`).join("")}<button class="btn gg" data-ok style="min-height:70px;font-size:22px;margin-top:20px">हां, ग्रुप में भेज दी</button><button class="btn q" data-again>नहीं गई, दोबारा भेजूं</button></div></div>`);
+  on("[data-cl]", (e) => {
+    if (!N) return say("कटिंग सीधे भेजने के लिए Android ऐप चाहिए");
+    const [p, list] = papers(r)[+e.currentTarget.dataset.cl]; buzz(20);
+    api(`reports/${r.id}/share`, {}).catch(() => {});
+    N.shareImages(JSON.stringify(list.map((x) => x.c.url))); // all of this paper's clippings in one go
+    (shared[r.id].clips ||= {})[p] = true; ask(r); $(".sheet").style.animation = "none";
+  });
   on("[data-again]", () => report(r.id, "back")); on("[data-ok]", () => sent(r));
 }
 function sent(r) {
@@ -238,7 +248,7 @@ function sent(r) {
 }
 function zoom(i) {
   const L = cur.clips; clip = (i + L.length) % L.length; const c = L[clip]; paint("#14120b", false);
-  show("clip", `<div class="k" style="flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 18px calc(20px + env(safe-area-inset-bottom))"><div class="top"><span style="font-weight:600">कटिंग ${clip + 1} / ${L.length}</span><button data-x style="min-height:48px;padding:4px 8px 0;color:var(--y)">बंद करें</button></div><div style="font-size:17px;color:#e6e1d0">${esc(c.source)}</div><div class="zoom"><img src="${esc(c.url)}" alt="${esc(c.title)}"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="btn d" data-p>पिछली</button><button class="btn yy" data-n style="color:var(--k)">अगली</button></div></div>`, view === "clip" ? "" : "fade");
+  show("clip", `<div class="k" style="flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 18px calc(20px + env(safe-area-inset-bottom))"><div class="top"><span style="font-weight:600">${esc(paperOf(c))}: कटिंग ${clip + 1} / ${L.length}</span><button data-x style="min-height:48px;padding:4px 8px 0;color:var(--y)">बंद करें</button></div><div style="font-size:17px;color:#e6e1d0">${esc(c.source)}</div><div class="zoom"><img src="${esc(c.url)}" alt="${esc(c.title)}"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="btn d" data-p>पिछली</button><button class="btn yy" data-n style="color:var(--k)">अगली</button></div></div>`, view === "clip" ? "" : "fade");
   on("[data-x]", () => report(cur.id, "fade")); on("[data-p]", () => zoom(clip - 1)); on("[data-n]", () => zoom(clip + 1));
   const z = $(".zoom"); let sx = 0; z.onclick = () => z.classList.toggle("x2");
   z.ontouchstart = (e) => { sx = e.touches.length === 1 ? e.touches[0].clientX : NaN; }; z.ontouchend = (e) => { const d = e.changedTouches[0].clientX - sx; if (!z.classList.contains("x2") && Math.abs(d) > 70) zoom(clip + (d < 0 ? 1 : -1)); };

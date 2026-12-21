@@ -150,7 +150,7 @@ DEFAULTS = {
     "facebook_every_min": 30,
     "epaper_start": "05:30", "epaper_deadline": "07:00", "epaper_stop": "10:00",
     "alert_delays_min": [0, 5, 7], "owner_delay_min": 10, "lock_min": 2, "missed_after_min": 180,
-    "min_score": 6, "max_stories": 8, "max_clippings": 10,
+    "min_score": 6, "max_stories": 8, "max_clippings": 40,
     "cap_x_posts_day": 600, "cap_facebook_posts_day": 400, "cap_google_day": 800, "cap_ai_usd_day": 6,
     "default_order": [],
     "shifts": [],  # [{"name","start","end","order":[user ids]}]

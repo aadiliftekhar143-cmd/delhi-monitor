@@ -527,3 +527,22 @@ def test_brief(db, team, monkeypatch):
     c.post("/api/admin/brief", json={"text": ""})
     ai.sort_items(db, [{"id": 1, "source": "", "title": "t", "text": ""}], [])
     assert seen["prefix"] == [] and "हमारे काम की खबर" in seen["system"]
+
+
+def test_morning_all_clippings_by_paper(db, team, monkeypatch):
+    p1, p2 = src(db, "epaper", "Hindustan", "Bhaskar")
+    for p, n in ((p2, 3), (p1, 8)):
+        for k in range(n):
+            name = f"{p.id}-{k}.jpg"
+            Image.new("RGB", (40, 60)).save(config.MEDIA_DIR / name)
+            db.add(Item(kind="epaper", ext_id=f"{p.id}-{k}", source_id=p.id, author=f"{p.value}, पेज {8 - k}",
+                        title=f"t{k}", text="s", image=name, score=7, status="selected"))
+    db.commit()
+    # the summary keeps only one story, but all 11 clippings must still go out
+    monkeypatch.setattr(ai, "write_stories", lambda d_, items, m: [{"headline": "h", "summary": "s", "item_ids": [items[0]["id"]]}])
+    r = pipeline.make_report(db, NOW, "morning")
+    assert len(r.images) == 11
+    out = web("9000000001", "111111").get(f"/api/reports/{r.id}").json()["clips"]
+    assert [c["paper"] for c in out] == ["Hindustan"] * 8 + ["Bhaskar"] * 3
+    assert [c["source"] for c in out[:2]] == ["Hindustan, पेज 1", "Hindustan, पेज 2"]
+    assert all(i.status == "reported" for i in db.scalars(select(Item)))

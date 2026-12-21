@@ -205,8 +205,13 @@ def report_json(db, rep, names, user, full=False):
     else:
         out["took_sec"] = took(db, rep) if rep.status == "sent" else None
     if full:
-        clips = [{"url": f"/media/{n}", "title": s["headline"], "source": s["source"]}
-                 for s in rep.stories for n in s.get("images", []) if n in rep.images]
+        found = {i.image: i for i in db.scalars(select(Item).where(Item.image.in_(rep.images)))} if rep.images else {}
+        clips = []
+        for n in rep.images:
+            it = found.get(n)
+            src = it.author if it else next((s["source"] for s in rep.stories if n in s.get("images", [])), "")
+            clips.append({"url": f"/media/{n}", "title": it.title if it else "", "source": src,
+                          "paper": src.split(", पेज")[0] or "अखबार"})
         out.update(clips=clips, text=rep.text, stories=rep.stories, image_urls=[f"/media/{n}" for n in rep.images])
     return out
 
@@ -556,7 +561,7 @@ def edit_user(uid: int, body: UserIn, who=Depends(admin), db=Depends(get_db)):
 CLOCKS = {"scan_start", "scan_end", "epaper_start", "epaper_deadline", "epaper_stop"}
 RANGES = {"scan_every_min": (15, 240), "facebook_every_min": (15, 1440), "owner_delay_min": (1, 120),
           "lock_min": (1, 15), "missed_after_min": (15, 720), "min_score": (0, 10), "max_stories": (1, 20),
-          "max_clippings": (1, 30), "cap_x_posts_day": (0, 100000), "cap_facebook_posts_day": (0, 100000),
+          "max_clippings": (1, 100), "cap_x_posts_day": (0, 100000), "cap_facebook_posts_day": (0, 100000),
           "cap_google_day": (0, 50000), "cap_ai_usd_day": (0, 500), "app_version": (0, 10**6)}
 TEXTS = {"focus", "style", "fmt_header", "fmt_header_morning", "fmt_story", "fmt_footer", "app_version_name"}
 HHMM = re.compile(r"([01]\d|2[0-3]):[0-5]\d")

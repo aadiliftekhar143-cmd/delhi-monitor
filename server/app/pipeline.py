@@ -1,5 +1,6 @@
 """scan -> save new items -> sort -> write -> report. Also the morning e-paper run."""
 import logging
+import re
 import secrets
 import shutil
 from collections import defaultdict
@@ -115,6 +116,11 @@ def render(db, stories, kind, now, settings=None):
     return "\n\n".join(p.strip() for p in parts if p.strip())
 
 
+def page_of(item):
+    m = re.search(r"पेज (\d+)", item.author or "")
+    return int(m[1]) if m else 0
+
+
 def make_report(db, now, kind="update"):
     """Turns every selected, not yet reported item into one report. Returns it, or None if there is nothing."""
     items = db.scalars(select(Item).where(Item.status == "selected").order_by(Item.score.desc(), Item.id)
@@ -137,11 +143,17 @@ def make_report(db, now, kind="update"):
                         "source": source_line(mine), "link": next((i.url for i in mine if i.url), ""),
                         "links": [{"name": i.author, "url": i.url} for i in mine if i.url],
                         "images": [i.image for i in mine if i.image], "item_ids": [i.id for i in mine]})
+    # Every clipping of the morning papers goes out, even one the summary left out, paper by paper and
+    # page by page, so that each paper's clippings can be shared to WhatsApp together.
+    clipped = [i for i in items if i.image and (i.id in used or (kind == "morning" and i.kind == "epaper"))]
+    clipped.sort(key=lambda i: (i.source_id or 0, page_of(i), i.id))
+    clipped = clipped[:get_setting(db, "max_clippings")]
+    used |= {i.id for i in clipped}
     for i in items:
         i.status = "reported" if i.id in used else "unused"
-    if not stories:
+    if not stories and not clipped:
         return None
-    images = [x for s in stories for x in s["images"]][:get_setting(db, "max_clippings")]
+    images = [i.image for i in clipped]
     rep = Report(kind=kind, created=utcnow(), text=render(db, stories, kind, now), stories=stories, images=images,
                  roster=alerts.roster_for(db, now))
     db.add(rep)
